@@ -11,7 +11,7 @@ document.querySelectorAll(".chips button").forEach(b=>b.onclick=()=>{document.qu
 
 // Email order delivery via Google Apps Script.
 // After deployment, paste the Web App URL below. Do not put Gmail passwords here.
-const GOOGLE_APPS_SCRIPT_URL = "PASTE_YOUR_GOOGLE_APPS_SCRIPT_WEB_APP_URL_HERE";
+const GOOGLE_APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwazcg9mnRzqKM21euQeNQVaFNu1uDiW0Tk5Hn2BJK2_YT_YnInvvMmrjNPO5ry_CuiMw/exec";
 const ORDER_RECIPIENT = "receaeo@gmail.com";
 
 const deliveryForm = document.querySelector("#deliveryForm");
