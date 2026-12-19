@@ -75,14 +75,6 @@ img { max-width:100%; }
 .btn-outline:hover { background:rgba(255,255,255,.1); border-color:var(--white); }
 .hero-features { display:flex; gap:24px; font-size:13px; opacity:.9; flex-wrap:wrap; }
 .hero-feature { display:flex; align-items:center; gap:8px; }
-.hero-preview { position:relative; height:400px; }
-.preview-card { position:absolute; background:var(--white); border-radius:16px; padding:12px; display:flex; align-items:center; gap:12px; box-shadow:0 20px 60px rgba(0,0,0,.3); cursor:pointer; transition:all .3s; }
-.preview-card:hover { transform:translateY(-4px) rotate(0deg)!important; box-shadow:0 30px 80px rgba(0,0,0,.4); }
-.preview-card-1 { top:20%; left:10%; transform:rotate(-6deg); }
-.preview-card-2 { bottom:15%; right:5%; transform:rotate(4deg); }
-.preview-card img { width:64px; height:64px; border-radius:10px; object-fit:cover; }
-.preview-card-info h4 { font-size:13px; font-weight:600; color:var(--text); margin-bottom:2px; }
-.preview-card-info p { font-size:14px; font-weight:700; color:var(--brand-dark); }
 
 .section { padding:80px 0; }
 .section-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:32px; gap:12px; }
@@ -341,7 +333,7 @@ img { max-width:100%; }
 .footer-copy:hover { opacity:1; }
 
 @media (max-width:1024px){
-  .hero-content{grid-template-columns:1fr;padding:60px 0}.hero-preview{display:none}.hero-title{font-size:42px}
+  .hero-content{grid-template-columns:1fr;padding:60px 0}.hero-title{font-size:42px}
   .products-grid,.price-grid,.features-grid{grid-template-columns:repeat(2,1fr)}
   .reviews-grid{grid-template-columns:repeat(2,1fr)}.footer-grid{grid-template-columns:repeat(2,1fr)}
   .custom-grid{grid-template-columns:1fr}.about-grid{grid-template-columns:1fr}.page-header h1{font-size:32px}
@@ -443,8 +435,6 @@ img { max-width:100%; }
       <button class="btn-catalog" onclick="navigate('catalog')">Каталог <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></button>
       <a class="nav-link" data-page="favorites" onclick="navigate('favorites')">Избранное</a>
       <a class="nav-link" data-page="reviews" onclick="navigate('reviews')">Отзывы</a>
-      <a class="nav-link" data-page="delivery" onclick="navigate('home','delivery')">Доставка</a>
-      <a class="nav-link" data-page="contacts" onclick="navigate('home','contacts')">Контакты</a>
       <a class="nav-link" data-page="custom" onclick="navigate('custom')">Букет на заказ</a>
     </nav>
     <div class="header-actions">
@@ -475,8 +465,6 @@ img { max-width:100%; }
   <a onclick="menuGo('catalog')">🌷 Каталог</a>
   <a onclick="menuGo('favorites')">♡ Избранное</a>
   <a onclick="menuGo('reviews')">💬 Отзывы</a>
-  <a onclick="menuGo('home','delivery')">🚚 Доставка</a>
-  <a onclick="menuGo('home','contacts')">📍 Контакты</a>
   <a onclick="menuGo('custom')">✨ Букет на заказ</a>
   <a href="tel:+79058986565" onclick="closeMenu()">📞 +7 905 898-65-65</a>
   <button class="mm-link mm-admin" id="mmAdminBtn" style="display:none" onclick="menuGo('admin')">🛡️ Админка</button>
@@ -497,16 +485,6 @@ img { max-width:100%; }
         <div class="hero-features">
           <div class="hero-feature"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l2.4 7.2h7.6l-6 4.8 2.4 7.2-6-4.8-6 4.8 2.4-7.2-6-4.8h7.6z"/></svg>Свежие цветы ежедневно</div>
           <div class="hero-feature"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>Доставка по Орску</div>
-        </div>
-      </div>
-      <div class="hero-preview">
-        <div class="preview-card preview-card-1" onclick="navigate('catalog')">
-          <img src="https://images.unsplash.com/photo-1561181286-d3fee7d55364?w=200&q=80" alt="Букет">
-          <div class="preview-card-info"><h4>Букет</h4><p>2 800 ₽</p></div>
-        </div>
-        <div class="preview-card preview-card-2" onclick="navigate('catalog')">
-          <img src="https://images.unsplash.com/photo-1508610048659-a06b669e3321?w=200&q=80" alt="Композиция">
-          <div class="preview-card-info"><h4>Яркая композиция на это лето</h4><p>1 500 ₽</p></div>
         </div>
       </div>
     </div>
@@ -544,7 +522,7 @@ img { max-width:100%; }
       <div class="features-grid">
         <div class="feature-card"><div class="feature-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l2.4 7.2h7.6l-6 4.8 2.4 7.2-6-4.8-6 4.8 2.4-7.2-6-4.8h7.6z"/></svg></div><h3 class="feature-title">Свежие цветы</h3><p class="feature-desc">Привозят поставки несколько раз в неделю — букеты собираем из свежего материала.</p></div>
         <div class="feature-card"><div class="feature-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg></div><h3 class="feature-title">С любовью к деталям</h3><p class="feature-desc">Каждый букет собирается флористом вручную, без штампов.</p></div>
-        <div class="feature-card" id="delivery"><div class="feature-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg></div><h3 class="feature-title">Доставка по Орску</h3><p class="feature-desc">Актуальные условия доставки уточняйте в сообщении.</p></div>
+        <div class="feature-card"><div class="feature-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg></div><h3 class="feature-title">Доставка по Орску</h3><p class="feature-desc">Актуальные условия доставки уточняйте в сообщении.</p></div>
         <div class="feature-card"><div class="feature-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div><h3 class="feature-title">Гарантия свежести</h3><p class="feature-desc">Если что-то не так с букетом — свяжитесь с нами, решим.</p></div>
       </div>
     </div>
@@ -717,7 +695,7 @@ img { max-width:100%; }
   </section>
 </div>
 
-<footer class="footer" id="contacts">
+<footer class="footer">
   <div class="container">
     <div class="footer-grid">
       <div>
@@ -740,8 +718,6 @@ img { max-width:100%; }
         <li><a onclick="showToast('Страница о магазине в разработке')">О магазине</a></li>
         <li><a onclick="navigate('favorites')">Избранное</a></li>
         <li><a onclick="navigate('reviews')">Отзывы</a></li>
-        <li><a onclick="navigate('home','delivery')">Доставка и оплата</a></li>
-        <li><a onclick="navigate('home','contacts')">Контакты</a></li>
         <li><a onclick="showToast('FAQ')">Частые вопросы</a></li>
         <li><a onclick="navigate('custom')">Букет на заказ</a></li>
       </ul></div>
@@ -913,9 +889,9 @@ function toggleMenu(){
   m.classList.toggle('open'); b.classList.toggle('open');
 }
 function closeMenu(){ document.getElementById('mobileMenu').classList.remove('open'); document.getElementById('burgerBtn').classList.remove('open'); }
-function menuGo(page, anchor){ closeMenu(); navigate(page, null, null, anchor); }
+function menuGo(page){ closeMenu(); navigate(page); }
 
-function navigate(page, occasion=null, category=null, price=null, anchor=null){
+function navigate(page, occasion=null, category=null, price=null){
   if(page==='admin' && !isAdmin()){ openAdminLogin(); return; }
   document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
   const view = document.getElementById('view-'+page);
@@ -929,8 +905,7 @@ function navigate(page, occasion=null, category=null, price=null, anchor=null){
   }
   if(page==='favorites') renderFavorites();
   if(page==='admin') renderAdmin();
-  if(anchor){ setTimeout(()=>{ const el=document.getElementById(anchor); if(el) el.scrollIntoView({behavior:'smooth'}); }, 50); }
-  else window.scrollTo({top:0, behavior:'smooth'});
+  window.scrollTo({top:0, behavior:'smooth'});
   history.pushState(null,'','#'+page);
 }
 window.addEventListener('load', ()=>{ const h=location.hash.replace('#',''); if(['catalog','reviews','custom','admin','favorites'].includes(h)) navigate(h); refreshAdminUI(); });
