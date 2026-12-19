@@ -24,7 +24,7 @@ img { max-width:100%; }
 .header { background:var(--white); border-bottom:1px solid var(--border); position:sticky; top:0; z-index:100; transition:box-shadow .2s; }
 .header-inner { display:flex; align-items:center; justify-content:space-between; height:72px; gap:16px; }
 .logo { display:flex; align-items:center; gap:10px; text-decoration:none; color:var(--text); flex-shrink:0; cursor:pointer; }
-.logo-icon { width:32px; height:32px; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+.logo-img { width:36px; height:36px; object-fit:contain; border-radius:8px; display:block; flex-shrink:0; }
 .logo-text { display:flex; flex-direction:column; line-height:1; }
 .logo-title { font-weight:800; font-size:18px; letter-spacing:1px; }
 .logo-subtitle { font-size:10px; color:var(--text-muted); letter-spacing:.5px; margin-top:2px; }
@@ -315,6 +315,7 @@ img { max-width:100%; }
 .footer { background:var(--brand-dark); color:var(--white); padding:60px 0 0; }
 .footer-grid { display:grid; grid-template-columns:1.5fr 1fr 1fr 1fr; gap:40px; padding-bottom:40px; }
 .footer-logo { display:flex; align-items:center; gap:10px; margin-bottom:16px; }
+.footer-logo-img { width:36px; height:36px; object-fit:contain; border-radius:8px; display:block; flex-shrink:0; }
 .footer-logo-text { display:flex; flex-direction:column; line-height:1; }
 .footer-logo-title { font-weight:800; font-size:20px; letter-spacing:1px; }
 .footer-logo-subtitle { font-size:11px; opacity:.7; margin-top:2px; }
@@ -352,6 +353,7 @@ img { max-width:100%; }
   .burger{display:flex}
   .logo-divider,.logo-city{display:none}
   .logo-title{font-size:16px}
+  .logo-img{width:32px;height:32px}
   .btn-phone{padding:11px 12px}
   .btn-phone .phone-text{display:none}
   .btn-admin{display:none!important}
@@ -424,9 +426,7 @@ img { max-width:100%; }
 <header class="header">
   <div class="container header-inner">
     <a class="logo" onclick="navigate('home')">
-      <div class="logo-icon">
-        <svg width="32" height="32" viewBox="0 0 32 32" fill="none"><path d="M16 4c-2 0-4 2-4 5 0 2 1 3 2 4-3 1-5 3-5 6h14c0-3-2-5-5-6 1-1 2-2 2-4 0-3-2-5-4-5z" fill="#2d4a3e"/><rect x="10" y="19" width="12" height="9" rx="2" fill="#2d4a3e"/><path d="M14 22h4v4h-4z" fill="#f7f5f2"/></svg>
-      </div>
+      <img src="Lotos.png" alt="KLUMBA" class="logo-img" onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2236%22 height=%2236%22 viewBox=%220 0 32 32%22><path d=%22M16 4c-2 0-4 2-4 5 0 2 1 3 2 4-3 1-5 3-5 6h14c0-3-2-5-5-6 1-1 2-2 2-4 0-3-2-5-4-5z%22 fill=%22%232d4a3e%22/><rect x=%2210%22 y=%2219%22 width=%2212%22 height=%229%22 rx=%222%22 fill=%22%232d4a3e%22/><path d=%22M14 22h4v4h-4z%22 fill=%22%23f7f5f2%22/></svg>'">
       <div class="logo-text"><span class="logo-title">KLUMBA</span><span class="logo-subtitle">Салон Цветов</span></div>
       <div class="logo-divider"></div>
       <span class="logo-city">цветы · Орск</span>
@@ -700,7 +700,7 @@ img { max-width:100%; }
     <div class="footer-grid">
       <div>
         <div class="footer-logo">
-          <svg width="32" height="32" viewBox="0 0 32 32" fill="none"><path d="M16 4c-2 0-4 2-4 5 0 2 1 3 2 4-3 1-5 3-5 6h14c0-3-2-5-5-6 1-1 2-2 2-4 0-3-2-5-4-5z" fill="white"/><rect x="10" y="19" width="12" height="9" rx="2" fill="white"/><path d="M14 22h4v4h-4z" fill="#2d4a3e"/></svg>
+          <img src="Lotos.png" alt="KLUMBA" class="footer-logo-img" onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2236%22 height=%2236%22 viewBox=%220 0 32 32%22><path d=%22M16 4c-2 0-4 2-4 5 0 2 1 3 2 4-3 1-5 3-5 6h14c0-3-2-5-5-6 1-1 2-2 2-4 0-3-2-5-4-5z%22 fill=%22%23ffffff%22/><rect x=%2210%22 y=%2219%22 width=%2212%22 height=%229%22 rx=%222%22 fill=%22%23ffffff%22/><path d=%22M14 22h4v4h-4z%22 fill=%22%232d4a3e%22/></svg>'">
           <div class="footer-logo-text"><span class="footer-logo-title">KLUMBA</span><span class="footer-logo-subtitle">Салон Цветов</span></div>
         </div>
         <p class="footer-desc">Магазин цветов в Орске. Букеты, композиции и цветы в коробках. Демонстрационный интернет-магазин.</p>
