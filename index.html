@@ -4,6 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>KLUMBA — Салон Цветов | Цветы в Орске</title>
+<link rel="icon" type="image/png" href="Lotos.png">
+<link rel="apple-touch-icon" href="Lotos.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
@@ -157,11 +159,8 @@ img { max-width:100%; }
 .step-content h3 { font-size:18px; font-weight:700; margin-bottom:8px; }
 .step-content p { font-size:14px; color:var(--text-muted); line-height:1.6; }
 
-.about-grid { display:grid; grid-template-columns:1fr 1fr; gap:60px; align-items:center; }
 .about-text h2 { font-size:36px; font-weight:800; margin-bottom:24px; letter-spacing:-.5px; }
-.about-text p { font-size:15px; line-height:1.7; color:var(--text-muted); margin-bottom:20px; }
-.about-link { color:var(--brand-dark); text-decoration:none; font-size:14px; font-weight:600; display:inline-flex; align-items:center; gap:6px; transition:gap .2s; cursor:pointer; }
-.about-link:hover { gap:10px; }
+.about-text p { font-size:15px; line-height:1.7; color:var(--text-muted); }
 
 .reviews-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:20px; }
 .review-card { background:var(--white); border:1px solid var(--border); border-radius:16px; padding:24px; transition:all .2s; }
@@ -329,13 +328,33 @@ img { max-width:100%; }
 .admin-stat .num { font-size:32px; font-weight:800; color:var(--brand-dark); }
 .admin-stat .lbl { font-size:13px; color:var(--text-muted); }
 
+/* ============ PROFILE ============ */
+.profile-grid { display:grid; grid-template-columns:300px 1fr; gap:32px; align-items:start; }
+.profile-card { background:var(--white); border:1px solid var(--border); border-radius:16px; padding:28px; }
+.profile-card-head { display:flex; align-items:center; gap:16px; margin-bottom:24px; }
+.profile-avatar-big { width:64px; height:64px; border-radius:50%; background:var(--brand-dark); color:var(--white); display:flex; align-items:center; justify-content:center; font-size:24px; font-weight:700; flex-shrink:0; }
+.profile-name-block h3 { font-size:20px; font-weight:700; }
+.profile-name-block p { font-size:13px; color:var(--text-muted); }
+.profile-info-row { margin-bottom:14px; }
+.profile-info-row .lbl { font-size:12px; color:var(--text-muted); display:block; }
+.profile-info-row .val { font-size:14px; font-weight:500; word-break:break-word; }
+.profile-card-divider { border-top:1px solid var(--border); padding-top:20px; margin-top:20px; }
+.order-card { background:var(--white); border:1px solid var(--border); border-radius:14px; padding:20px; margin-bottom:16px; transition:all .2s; }
+.order-card:hover { box-shadow:0 10px 30px rgba(0,0,0,.06); }
+.order-card-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:8px; }
+.order-date { font-size:14px; font-weight:700; }
+.order-card-body { font-size:13px; color:var(--text-muted); line-height:1.6; }
+.order-card-body b { color:var(--text); font-weight:600; }
+.order-card-foot { display:flex; justify-content:space-between; align-items:center; margin-top:12px; padding-top:12px; border-top:1px solid var(--border); font-size:13px; flex-wrap:wrap; gap:8px; }
+.order-card-foot .sum { font-weight:700; color:var(--brand-dark); }
+
 .toast { position:fixed; bottom:24px; right:24px; background:var(--brand-dark); color:var(--white); padding:14px 20px; border-radius:12px; font-size:14px; font-weight:500; box-shadow:0 10px 30px rgba(0,0,0,.2); z-index:2000; transform:translateY(100px); opacity:0; transition:all .3s; max-width:320px; }
 .toast.show { transform:translateY(0); opacity:1; }
 .toast.success { background:var(--success); }
 .toast.error { background:var(--danger); }
 
 .footer { background:var(--brand-dark); color:var(--white); padding:60px 0 0; }
-.footer-grid { display:grid; grid-template-columns:1.5fr 1fr 1fr 1fr; gap:40px; padding-bottom:40px; }
+.footer-grid { display:grid; grid-template-columns:1.5fr 1fr 1fr; gap:40px; padding-bottom:40px; }
 .footer-desc { font-size:14px; line-height:1.6; opacity:.8; margin-bottom:20px; max-width:280px; }
 .social-links { display:flex; gap:10px; flex-wrap:wrap; }
 .social-link { width:40px; height:40px; border-radius:12px; display:flex; align-items:center; justify-content:center; color:var(--white); text-decoration:none; font-size:14px; font-weight:700; transition:all .2s; cursor:pointer; }
@@ -361,6 +380,7 @@ img { max-width:100%; }
   .admin-tab{width:auto;white-space:nowrap;margin:0;flex-shrink:0}
   .admin-logout{width:auto;margin:0;flex-shrink:0;white-space:nowrap}
   .admin-stats{grid-template-columns:repeat(2,1fr)}
+  .profile-grid{grid-template-columns:1fr}
 }
 @media (max-width:768px){
   .container{padding:0 16px}
@@ -403,7 +423,6 @@ img { max-width:100%; }
   .features-grid{grid-template-columns:1fr;gap:12px}
   .feature-card{padding:20px}
   .steps-grid{grid-template-columns:1fr;gap:24px}
-  .about-grid{gap:32px}
   .about-text h2,.custom-info h2{font-size:28px}
   .custom-grid{gap:32px}
   .reviews-grid{grid-template-columns:1fr}
@@ -426,6 +445,8 @@ img { max-width:100%; }
   .admin-stats{gap:10px}
   .admin-stat{padding:14px}
   .admin-stat .num{font-size:24px}
+  .profile-card{padding:20px}
+  .order-card{padding:16px}
   .toast{left:16px;right:16px;bottom:16px;max-width:none;text-align:center}
   .footer{padding-top:40px}
   .footer-grid{grid-template-columns:1fr;gap:28px}
@@ -564,12 +585,9 @@ img { max-width:100%; }
 
   <section class="section">
     <div class="container">
-      <div class="about-grid">
-        <div class="about-text">
-          <h2>Магазин «Клумба»</h2>
-          <p>Мы — цветочный магазин из Орска. Собираем авторские букеты, монобукеты и композиции на любые поводы: от первого свидания до юбилея. Работаем с реальным ассортиментом и не обещаем того, чего не сделаем.</p>
-          <a class="about-link" onclick="showToast('Страница о магазине в разработке')">Подробнее о магазине <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg></a>
-        </div>
+      <div class="about-text">
+        <h2>Магазин «Клумба»</h2>
+        <p>Мы — цветочный магазин из Орска. Собираем авторские букеты, монобукеты и композиции на любые поводы: от первого свидания до юбилея. Работаем с реальным ассортиментом и не обещаем того, чего не сделаем.</p>
       </div>
     </div>
   </section>
@@ -680,19 +698,19 @@ img { max-width:100%; }
   </div>
   <section class="section">
     <div class="container">
-      <div style="display:grid; grid-template-columns:300px 1fr; gap:32px; align-items:start;">
-        <div style="background:var(--white); border:1px solid var(--border); border-radius:16px; padding:28px;">
-          <div style="display:flex; align-items:center; gap:16px; margin-bottom:24px;">
-            <div style="width:64px; height:64px; border-radius:50%; background:var(--brand-dark); color:var(--white); display:flex; align-items:center; justify-content:center; font-size:24px; font-weight:700;" id="profileAvatarLarge">?</div>
-            <div>
-              <h3 style="font-size:20px; font-weight:700;" id="profileDisplayName">—</h3>
-              <p style="font-size:13px; color:var(--text-muted);" id="profileDisplayEmail">—</p>
+      <div class="profile-grid">
+        <div class="profile-card">
+          <div class="profile-card-head">
+            <div class="profile-avatar-big" id="profileAvatarLarge">?</div>
+            <div class="profile-name-block">
+              <h3 id="profileDisplayName">—</h3>
+              <p id="profileDisplayEmail">—</p>
             </div>
           </div>
-          <div style="border-top:1px solid var(--border); padding-top:20px;">
-            <div style="margin-bottom:12px;"><span style="font-size:12px; color:var(--text-muted);">Телефон</span><div style="font-size:14px; font-weight:500;" id="profileDisplayPhone">—</div></div>
-            <div style="margin-bottom:20px;"><span style="font-size:12px; color:var(--text-muted);">Дата регистрации</span><div style="font-size:14px; font-weight:500;" id="profileDisplayDate">—</div></div>
-            <button class="btn-ghost" onclick="logout()" style="width:100%;">Выйти из аккаунта</button>
+          <div class="profile-card-divider">
+            <div class="profile-info-row"><span class="lbl">Телефон</span><div class="val" id="profileDisplayPhone">—</div></div>
+            <div class="profile-info-row"><span class="lbl">Дата регистрации</span><div class="val" id="profileDisplayDate">—</div></div>
+            <button class="btn-ghost" onclick="logout()" style="width:100%;margin-top:8px;">Выйти из аккаунта</button>
           </div>
         </div>
         <div>
@@ -746,7 +764,7 @@ img { max-width:100%; }
   <div class="container">
     <div class="footer-grid">
       <div>
-        <p class="footer-desc">Магазин цветов в Орске. Букеты, композиции и цветы в коробках. Демонстрационный интернет-магазин.</p>
+        <p class="footer-desc">Магазин цветов в Орске. Букеты, композиции и цветы в коробках.</p>
         <div class="social-links">
           <a class="social-link vk" onclick="showToast('Переход в ВК')">ВК</a>
           <a class="social-link insta" onclick="showToast('Переход в Instagram')">IG</a>
@@ -758,20 +776,14 @@ img { max-width:100%; }
       </div>
       <div class="footer-col"><h4>Каталог</h4><ul id="footerCatalog"></ul></div>
       <div class="footer-col"><h4>Покупателям</h4><ul>
-        <li><a onclick="showToast('Страница о магазине в разработке')">О магазине</a></li>
         <li><a onclick="navigate('favorites')">Избранное</a></li>
         <li><a onclick="navigate('reviews')">Отзывы</a></li>
         <li><a onclick="showToast('FAQ')">Частые вопросы</a></li>
         <li><a onclick="navigate('custom')">Букет на заказ</a></li>
       </ul></div>
-      <div class="footer-col"><h4>Информация</h4><ul>
-        <li><a onclick="showToast('Политика конфиденциальности')">Политика конфиденциальности</a></li>
-        <li><a onclick="showToast('Пользовательское соглашение')">Пользовательское соглашение</a></li>
-      </ul></div>
     </div>
     <div class="footer-bottom">
-      <span class="footer-copy" onclick="openAdminLogin()" title="Вход в админку">© 2026 «Клумба», Орск. Демо-версия магазина от IT GROUP.</span>
-      <span>Сайт в демонстрационном режиме: заказы не обрабатываются, оплата недоступна.</span>
+      <span class="footer-copy" onclick="openAdminLogin()" title="Вход в админку">© 2026 «Клумба», Орск. Все права защищены.</span>
     </div>
   </div>
 </footer>
@@ -1320,7 +1332,7 @@ function closeThanks(){ document.getElementById('thanksOverlay').classList.remov
 
 function renderReviews(){
   const grid=document.getElementById('reviewsGrid');
-  if(!db.reviews.length){ grid.innerHTML=emptyBlock('Пока нет отзывов','Отзывы появятся здесь, когда покупцы поделятся впечатлениями.','💬'); return; }
+  if(!db.reviews.length){ grid.innerHTML=emptyBlock('Пока нет отзывов','Отзывы появятся здесь, когда покупатели поделятся впечатлениями.','💬'); return; }
   grid.innerHTML=db.reviews.map(r=>`<div class="review-card"><div class="review-header"><div class="review-avatar">${esc(r.name.charAt(0))}</div><div class="review-meta"><h4>${esc(r.name)}</h4><div class="review-date">${esc(r.date)}</div></div></div><div class="review-stars">${'★'.repeat(r.rating)}${'☆'.repeat(5-r.rating)}</div><p class="review-text">${esc(r.text)}</p>${r.source?`<span class="review-source ${r.source}">${r.source==='gis'?'2ГИС':r.source==='ya'?'Яндекс.Карты':'Сайт'}</span>`:''}</div>`).join('');
 }
 function openReviewModal(){ 
@@ -1515,7 +1527,29 @@ function renderProfile(){
     ordersList.innerHTML = emptyBlock('У вас пока нет заказов','Оформите первый заказ в каталоге','📦');
     return;
   }
-  ordersList.innerHTML = `<div class="table-wrap"><table class="admin-table"><thead><tr><th>Дата</th><th>Тип</th><th>Детали</th><th>Сумма</th><th>Статус</th></tr></thead><tbody>${userOrders.map(o=>{ const d=new Date(o.date); const dateStr=d.toLocaleDateString('ru-RU')+' '+d.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}); let details=''; if(o.type==='cart'){ details=`<b>Товары:</b> ${o.items.map(i=>esc(i.name)).join(', ')}<br><b>Адрес:</b> ${esc(o.address||'—')}`; } else { details=`<b>Повод:</b> ${esc(o.occasion||'—')}<br><b>Пожелания:</b> ${esc(o.wishes||'—')}`; } return `<tr><td style="white-space:nowrap">${dateStr}</td><td><span class="status-pill" style="background:${o.type==='cart'?'#dbeafe':'#e0e7ff'};color:${o.type==='cart'?'#1e40af':'#3730a3'}">${o.type==='cart'?'Корзина':'Заявка'}</span></td><td class="order-detail" style="max-width:320px">${details}</td><td style="white-space:nowrap">${o.type==='cart'?(o.total||0).toLocaleString()+' ₽':'—'}</td><td><span class="status-pill" style="background:${o.status==='new'?'#fffbeb':o.status==='progress'?'#eff6ff':'#ecfdf5'};color:${o.status==='new'?'#b45309':o.status==='progress'?'#1e40af':'#047857'}">${ORDER_STATUSES[o.status]||o.status}</span></td></tr>`; }).join('')}</tbody></table></div>`;
+  ordersList.innerHTML = userOrders.map(o=>{
+    const d=new Date(o.date);
+    const dateStr=d.toLocaleDateString('ru-RU')+' '+d.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});
+    let details='';
+    if(o.type==='cart'){
+      details=`<b>Товары:</b> ${o.items.map(i=>esc(i.name)).join(', ')}<br><b>Адрес:</b> ${esc(o.address||'—')}<br><b>Доставка:</b> ${esc(o.deliveryDate||'—')} ${esc(o.deliveryTime||'')}${o.comment?`<br><b>Коммент:</b> ${esc(o.comment)}`:''}`;
+    } else {
+      details=`<b>Повод:</b> ${esc(o.occasion||'—')}<br><b>Бюджет:</b> ${esc(o.budget||'—')}<br><b>Дата:</b> ${esc(o.deliveryDate||'—')}${o.wishes?`<br><b>Пожелания:</b> ${esc(o.wishes)}`:''}`;
+    }
+    const statusColor = o.status==='new'?'#b45309':o.status==='progress'?'#1e40af':'#047857';
+    const statusBg = o.status==='new'?'#fffbeb':o.status==='progress'?'#eff6ff':'#ecfdf5';
+    return `<div class="order-card">
+      <div class="order-card-head">
+        <span class="order-date">${dateStr}</span>
+        <span class="status-pill" style="background:${statusBg};color:${statusColor}">${ORDER_STATUSES[o.status]||o.status}</span>
+      </div>
+      <div class="order-card-body">${details}</div>
+      <div class="order-card-foot">
+        <span><span class="status-pill" style="background:${o.type==='cart'?'#dbeafe':'#e0e7ff'};color:${o.type==='cart'?'#1e40af':'#3730a3'}">${o.type==='cart'?'Корзина':'Заявка'}</span></span>
+        <span class="sum">${o.type==='cart'?(o.total||0).toLocaleString()+' ₽':'—'}</span>
+      </div>
+    </div>`;
+  }).join('');
 }
 
 function val(id){ return document.getElementById(id).value.trim(); }
