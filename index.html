@@ -9,6 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 * { margin: 0; padding: 0; box-sizing: border-box; }
 :root {
@@ -328,7 +329,6 @@ img { max-width:100%; }
 .admin-stat .num { font-size:32px; font-weight:800; color:var(--brand-dark); }
 .admin-stat .lbl { font-size:13px; color:var(--text-muted); }
 
-/* ============ PROFILE ============ */
 .profile-grid { display:grid; grid-template-columns:300px 1fr; gap:32px; align-items:start; }
 .profile-card { background:var(--white); border:1px solid var(--border); border-radius:16px; padding:28px; }
 .profile-card-head { display:flex; align-items:center; gap:16px; margin-bottom:24px; }
@@ -907,7 +907,7 @@ img { max-width:100%; }
           <div class="file-upload-placeholder">
             <div class="file-upload-icon">📷</div>
             <div class="file-upload-text">Нажмите, чтобы выбрать фото</div>
-            <div class="file-upload-hint">JPG, PNG до 2 МБ</div>
+            <div class="file-upload-hint">JPG, PNG до 5 МБ</div>
           </div>
           <div class="file-upload-preview">
             <img id="pfPreviewImg" alt="preview">
@@ -934,7 +934,7 @@ img { max-width:100%; }
           <div class="file-upload-placeholder">
             <div class="file-upload-icon">📷</div>
             <div class="file-upload-text">Нажмите, чтобы выбрать фото</div>
-            <div class="file-upload-hint">JPG, PNG до 2 МБ</div>
+            <div class="file-upload-hint">JPG, PNG до 5 МБ</div>
           </div>
           <div class="file-upload-preview">
             <img id="cfPreviewImg" alt="preview">
@@ -952,59 +952,58 @@ img { max-width:100%; }
 <script>
 const OCCASIONS = ['День рождения','Свадьба','Годовщина','Признание в любви','Благодарность','День матери','8 Марта','Без повода'];
 const PRICE_RANGES = ['до 1500','1500-3000','3000-5000','от 5000'];
-const DB_KEY = 'klumba_db_v1';
-const DEFAULT_CATS = ['Авторские букеты','Цветочные композиции'];
 const DEFAULT_CAT_IMG = 'https://images.unsplash.com/photo-1490750967868-88aa4486c946?w=800&q=80';
 const ORDER_STATUSES = { new:'Новый', progress:'В работе', done:'Выполнен' };
 
-function defaultDB(){ return { categories:[], products:[], orders:[], reviews:[], users:[] }; }
-function loadDB(){
-  try {
-    const raw = localStorage.getItem(DB_KEY);
-    const d = raw ? Object.assign(defaultDB(), JSON.parse(raw)) : defaultDB();
-    if(!d.categories.length){
-      d.categories = DEFAULT_CATS.map(c=>({ name:c, img:DEFAULT_CAT_IMG }));
-      localStorage.setItem(DB_KEY, JSON.stringify(d));
-    }
-    if(!d.users) d.users = [];
-    return d;
-  } catch(e){ return defaultDB(); }
-}
-function saveDB(d){ localStorage.setItem(DB_KEY, JSON.stringify(d || db)); }
-let db = loadDB();
+const SUPABASE_URL = 'https://vxshgfbnfhkwalaniurq.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_qrycMCSZxsObSLOsLsRn8Q_oX-qPPWq';
+const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 let currentUser = null;
+let isAdmin = false;
 const filters = { category:'all', occasion:'all', price:'all' };
 const formImages = { pf:null, cf:null };
 
-function getCurrentUser(){
-  const uid = sessionStorage.getItem('klumba_user');
-  if(!uid) return null;
-  return db.users.find(u=>u.id===uid) || null;
-}
-function setCurrentUser(user){
-  if(user){
-    currentUser = user;
-    sessionStorage.setItem('klumba_user', user.id);
+// ============ AUTH ============
+supabase.auth.onAuthStateChange((event, session) => {
+  if (session?.user) {
+    loadProfile(session.user.id);
   } else {
     currentUser = null;
-    sessionStorage.removeItem('klumba_user');
+    updateAuthUI();
   }
-  updateAuthUI();
+});
+
+async function loadProfile(userId) {
+  try {
+    const { data } = await supabase
+      .from('profiles')
+      .select('*')
+      .eq('id', userId)
+      .single();
+    
+    if (data) {
+      currentUser = data;
+      isAdmin = data.is_admin || false;
+      updateAuthUI();
+      refreshAdminUI();
+    }
+  } catch (err) {
+    console.error('Ошибка загрузки профиля:', err);
+  }
 }
 
 function updateAuthUI(){
-  const user = getCurrentUser();
   const btnLogin = document.getElementById('btnLogin');
   const btnProfile = document.getElementById('btnProfile');
   const mmLoginBtn = document.getElementById('mmLoginBtn');
   const mmProfile = document.getElementById('mmProfile');
   
-  if(user){
+  if(currentUser){
     btnLogin.style.display = 'none';
     btnProfile.style.display = 'inline-flex';
-    document.getElementById('profileName').textContent = user.name || user.email;
-    document.getElementById('profileAvatar').textContent = (user.name || user.email).charAt(0).toUpperCase();
+    document.getElementById('profileName').textContent = currentUser.name || currentUser.email;
+    document.getElementById('profileAvatar').textContent = (currentUser.name || currentUser.email).charAt(0).toUpperCase();
     mmLoginBtn.style.display = 'none';
     mmProfile.style.display = 'flex';
   } else {
@@ -1015,6 +1014,69 @@ function updateAuthUI(){
   }
 }
 
+function refreshAdminUI(){
+  document.getElementById('adminBtn').classList.toggle('show', isAdmin);
+  document.getElementById('mmAdminBtn').style.display = isAdmin ? 'flex' : 'none';
+}
+
+async function submitAuth(e){
+  e.preventDefault();
+  const email = val('authEmail').toLowerCase();
+  const password = val('authPassword');
+  const errEl = document.getElementById('authError');
+  
+  try {
+    if(authMode==='login'){
+      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+      if (error) throw error;
+      closeAuthModal();
+      showToast('Добро пожаловать!','success');
+    } else {
+      const name = val('authName');
+      const phone = val('authPhone');
+      const { data, error } = await supabase.auth.signUp({
+        email,
+        password,
+        options: { data: { name } }
+      });
+      if (error) throw error;
+      
+      if (phone && data.user) {
+        await supabase.from('profiles').update({ phone }).eq('id', data.user.id);
+      }
+      
+      closeAuthModal();
+      showToast('Регистрация успешна!','success');
+    }
+  } catch (err) {
+    errEl.textContent = err.message || 'Ошибка авторизации';
+    errEl.classList.add('show');
+  }
+}
+
+async function loginVK(){
+  try {
+    const { data, error } = await supabase.auth.signInWithOAuth({
+      provider: 'vk',
+      options: { redirectTo: window.location.origin }
+    });
+    if (error) throw error;
+  } catch (err) {
+    showToast('Вход через ВК в разработке','error');
+  }
+}
+
+async function logout(){
+  await supabase.auth.signOut();
+  currentUser = null;
+  isAdmin = false;
+  updateAuthUI();
+  refreshAdminUI();
+  showToast('Вы вышли из аккаунта');
+  navigate('home');
+}
+
+// ============ NAVIGATION ============
 function toggleMenu(){
   const m=document.getElementById('mobileMenu'), b=document.getElementById('burgerBtn');
   m.classList.toggle('open'); b.classList.toggle('open');
@@ -1022,9 +1084,9 @@ function toggleMenu(){
 function closeMenu(){ document.getElementById('mobileMenu').classList.remove('open'); document.getElementById('burgerBtn').classList.remove('open'); }
 function menuGo(page){ closeMenu(); navigate(page); }
 
-function navigate(page, occasion=null, category=null, price=null){
-  if(page==='admin' && !isAdmin()){ openAdminLogin(); return; }
-  if(page==='profile' && !getCurrentUser()){ openAuthModal(); return; }
+async function navigate(page, occasion=null, category=null, price=null){
+  if(page==='admin' && !isAdmin){ openAdminLogin(); return; }
+  if(page==='profile' && !currentUser){ openAuthModal(); return; }
   document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
   const view = document.getElementById('view-'+page);
   (view || document.getElementById('view-home')).classList.add('active');
@@ -1033,61 +1095,104 @@ function navigate(page, occasion=null, category=null, price=null){
     if(occasion) filters.occasion=occasion;
     if(category) filters.category=category;
     if(price) filters.price=price;
-    renderFilterTags(); renderCatalog();
+    renderFilterTags(); await renderCatalog();
   }
-  if(page==='favorites') renderFavorites();
-  if(page==='reviews') renderReviews();
-  if(page==='admin') renderAdmin();
-  if(page==='profile') renderProfile();
+  if(page==='favorites') await renderFavorites();
+  if(page==='reviews') await renderReviews();
+  if(page==='admin') await renderAdmin();
+  if(page==='profile') await renderProfile();
   window.scrollTo({top:0, behavior:'smooth'});
   history.pushState(null,'','#'+page);
 }
-window.addEventListener('load', ()=>{ 
-  setCurrentUser(getCurrentUser());
+
+window.addEventListener('load', async ()=>{ 
+  const session = await supabase.auth.getSession();
+  if (session.data.session?.user) {
+    await loadProfile(session.data.session.user.id);
+  }
   const h=location.hash.replace('#',''); 
   if(['catalog','reviews','custom','admin','favorites','profile'].includes(h)) navigate(h); 
-  refreshAdminUI(); 
+  await renderHomeCategories();
+  await renderHomeProducts();
+  await renderFilterTags();
+  await renderCatalog();
+  await renderReviews();
+  fillCustomOccasions();
+  await updateBadges();
 });
 window.addEventListener('popstate', ()=>{ const h=location.hash.replace('#','')||'home'; navigate(h); });
 
-function isAdmin(){ return sessionStorage.getItem('klumba_admin')==='1'; }
-function refreshAdminUI(){
-  const admin = isAdmin();
-  document.getElementById('adminBtn').classList.toggle('show', admin);
-  document.getElementById('mmAdminBtn').style.display = admin ? 'flex' : 'none';
+// ============ DATA LOADING ============
+async function loadCategories() {
+  const { data, error } = await supabase.from('categories').select('*').order('created_at', { ascending: false });
+  if (error) { console.error(error); return []; }
+  return data || [];
 }
-function openAdminLogin(){ document.getElementById('loginOverlay').classList.add('active'); document.getElementById('loginError').classList.remove('show'); document.body.style.overflow='hidden'; setTimeout(()=>document.getElementById('loginUser').focus(),100); }
-function closeAdminLogin(){ document.getElementById('loginOverlay').classList.remove('active'); document.body.style.overflow=''; }
-function submitLogin(e){
-  e.preventDefault();
-  const u=document.getElementById('loginUser').value.trim();
-  const p=document.getElementById('loginPass').value;
-  if(u==='admin' && p==='admin'){
-    sessionStorage.setItem('klumba_admin','1');
-    closeAdminLogin(); refreshAdminUI(); e.target.reset();
-    showToast('Добро пожаловать, админ!', 'success');
-    navigate('admin');
-  } else {
-    document.getElementById('loginError').classList.add('show');
-  }
-}
-function adminLogout(){ sessionStorage.removeItem('klumba_admin'); refreshAdminUI(); showToast('Вы вышли из админки'); navigate('home'); }
 
-function handleFileSelect(e, prefix){
+async function loadProducts() {
+  const { data, error } = await supabase.from('products').select('*').order('created_at', { ascending: false });
+  if (error) { console.error(error); return []; }
+  return data || [];
+}
+
+async function loadReviews() {
+  const { data, error } = await supabase.from('reviews').select('*').order('created_at', { ascending: false });
+  if (error) { console.error(error); return []; }
+  return data || [];
+}
+
+async function loadOrders() {
+  const { data, error } = await supabase.from('orders').select('*').order('created_at', { ascending: false });
+  if (error) { console.error(error); return []; }
+  return data || [];
+}
+
+async function loadUserLists(type) {
+  if (!currentUser) return [];
+  const { data, error } = await supabase
+    .from('user_lists')
+    .select('product_id')
+    .eq('user_id', currentUser.id)
+    .eq('type', type);
+  if (error) { console.error(error); return []; }
+  return data.map(r => r.product_id);
+}
+
+// ============ FILE UPLOAD ============
+async function handleFileSelect(e, prefix){
   const file = e.target.files[0];
   if(!file) return;
   if(!file.type.startsWith('image/')){ showToast('Можно загружать только изображения','error'); return; }
-  if(file.size > 2*1024*1024){ showToast('Файл слишком большой (макс. 2 МБ)','error'); return; }
+  if(file.size > 5*1024*1024){ showToast('Файл слишком большой (макс. 5 МБ)','error'); return; }
+  
   const reader = new FileReader();
-  reader.onload = (ev) => { formImages[prefix] = ev.target.result; setFilePreview(prefix, ev.target.result); };
+  reader.onload = (ev) => setFilePreview(prefix, ev.target.result);
   reader.readAsDataURL(file);
+  
+  try {
+    const folder = prefix === 'pf' ? 'products' : 'categories';
+    const fileExt = file.name.split('.').pop();
+    const fileName = `${folder}/${Date.now()}.${fileExt}`;
+    
+    const { error } = await supabase.storage.from('media').upload(fileName, file);
+    if (error) throw error;
+    
+    const { data: { publicUrl } } = supabase.storage.from('media').getPublicUrl(fileName);
+    formImages[prefix] = publicUrl;
+    showToast('Фото загружено', 'success');
+  } catch (err) {
+    console.error(err);
+    showToast('Ошибка загрузки фото', 'error');
+  }
 }
+
 function setFilePreview(prefix, src){
   const upload = document.getElementById(prefix+'FileUpload');
   const img = document.getElementById(prefix+'PreviewImg');
   if(src){ img.src = src; upload.classList.add('has-image'); }
   else { img.src=''; upload.classList.remove('has-image'); }
 }
+
 function resetFileUpload(prefix){
   formImages[prefix] = null;
   setFilePreview(prefix, null);
@@ -1095,28 +1200,32 @@ function resetFileUpload(prefix){
   if(input) input.value = '';
 }
 
-function renderHomeCategories(){
+// ============ RENDER ============
+async function renderHomeCategories(){
+  const categories = await loadCategories();
   const el=document.getElementById('homeCategories');
-  if(!db.categories.length){ el.innerHTML = emptyBlock('Категории скоро появятся','Админ ещё не добавил категории.','🌷'); return; }
-  el.innerHTML = db.categories.map(c=>`
+  if(!categories.length){ el.innerHTML = emptyBlock('Категории скоро появятся','Админ ещё не добавил категории.','🌷'); return; }
+  el.innerHTML = categories.map(c=>`
     <div class="category-card" onclick="navigate('catalog',null,'${escAttr(c.name)}')">
       <img src="${escAttr(c.img||DEFAULT_CAT_IMG)}" alt="${escAttr(c.name)}">
       <div class="category-card-overlay"><span class="category-card-title">${esc(c.name)}</span></div>
     </div>`).join('');
-  document.getElementById('footerCatalog').innerHTML = db.categories.length
-    ? db.categories.map(c=>`<li><a onclick="navigate('catalog',null,'${escAttr(c.name)}')">${esc(c.name)}</a></li>`).join('')
+  document.getElementById('footerCatalog').innerHTML = categories.length
+    ? categories.map(c=>`<li><a onclick="navigate('catalog',null,'${escAttr(c.name)}')">${esc(c.name)}</a></li>`).join('')
     : '<li><a onclick="navigate(\'catalog\')">Все букеты</a></li>';
 }
+
 function renderHomeOccasions(){
   document.getElementById('homeOccasions').innerHTML = OCCASIONS.map((o,i)=>`<button class="occasion-btn" onclick="navigate('catalog','${escAttr(o)}')"><span class="occasion-icon">${['🎂','♡','✦','♡','🎁','🌸','✦','✦'][i]}</span>${esc(o)}</button>`).join('');
 }
 
 function priceLabel(p){ return {'до 1500':'до 1 500 ₽','1500-3000':'1 500 – 3 000 ₽','3000-5000':'3 000 – 5 000 ₽','от 5000':'от 5 000 ₽'}[p]||p; }
 
-function renderFilterTags(){
+async function renderFilterTags(){
+  const categories = await loadCategories();
   const cat=document.getElementById('filterCategory');
   cat.innerHTML = `<button class="filter-tag ${filters.category==='all'?'active':''}" onclick="setFilter('category','all')">Все</button>` +
-    db.categories.map(c=>`<button class="filter-tag ${filters.category===c.name?'active':''}" onclick="setFilter('category','${escAttr(c.name)}')">${esc(c.name)}</button>`).join('');
+    categories.map(c=>`<button class="filter-tag ${filters.category===c.name?'active':''}" onclick="setFilter('category','${escAttr(c.name)}')">${esc(c.name)}</button>`).join('');
   const occ=document.getElementById('filterOccasion');
   occ.innerHTML = `<button class="filter-tag ${filters.occasion==='all'?'active':''}" onclick="setFilter('occasion','all')">Любой</button>` +
     OCCASIONS.map(o=>`<button class="filter-tag ${filters.occasion===o?'active':''}" onclick="setFilter('occasion','${escAttr(o)}')">${esc(o)}</button>`).join('');
@@ -1124,10 +1233,12 @@ function renderFilterTags(){
   pr.innerHTML = `<button class="filter-tag ${filters.price==='all'?'active':''}" onclick="setFilter('price','all')">Любой</button>` +
     PRICE_RANGES.map(p=>`<button class="filter-tag ${filters.price===p?'active':''}" onclick="setFilter('price','${escAttr(p)}')">${priceLabel(p)}</button>`).join('');
 }
-function setFilter(type,value){ filters[type]=value; renderFilterTags(); renderCatalog(); if(type==='occasion') showToast('Фильтр: '+value); }
 
-function getFilteredProducts(){
-  return db.products.filter(p=>{
+async function setFilter(type,value){ filters[type]=value; await renderFilterTags(); await renderCatalog(); if(type==='occasion') showToast('Фильтр: '+value); }
+
+async function getFilteredProducts(){
+  const products = await loadProducts();
+  return products.filter(p=>{
     if(filters.category!=='all' && p.category!==filters.category) return false;
     if(filters.occasion!=='all' && p.occasion!==filters.occasion) return false;
     if(filters.price!=='all'){
@@ -1139,10 +1250,13 @@ function getFilteredProducts(){
     return true;
   });
 }
-function productCardHTML(p){
-  const user = getCurrentUser();
-  const inCart = user && user.cart && user.cart.includes(p.id);
-  const isFav = user && user.favorites && user.favorites.includes(p.id);
+
+async function productCardHTML(p){
+  const user = currentUser;
+  const cartIds = user ? await loadUserLists('cart') : [];
+  const favIds = user ? await loadUserLists('favorites') : [];
+  const inCart = cartIds.includes(p.id);
+  const isFav = favIds.includes(p.id);
   return `<div class="product-card">
     <div class="product-image">
       <img src="${escAttr(p.img)}" alt="${escAttr(p.name)}" loading="lazy" onerror="this.src='${DEFAULT_CAT_IMG}'">
@@ -1161,107 +1275,128 @@ function productCardHTML(p){
     </div>
   </div>`;
 }
-function renderHomeProducts(){
+
+async function renderHomeProducts(){
+  const products = await loadProducts();
   const grid=document.getElementById('homeProductsGrid');
-  if(!db.products.length){ grid.innerHTML=emptyBlock('Каталог формируется','Букеты появятся здесь, как только их добавит флорист.','🌸'); return; }
-  grid.innerHTML=db.products.slice(0,8).map(p=>productCardHTML(p)).join('');
+  if(!products.length){ grid.innerHTML=emptyBlock('Каталог формируется','Букеты появятся здесь, как только их добавит флорист.','🌸'); return; }
+  const cards = [];
+  for (const p of products.slice(0,8)) {
+    cards.push(await productCardHTML(p));
+  }
+  grid.innerHTML = cards.join('');
 }
-function renderCatalog(){
-  const filtered=getFilteredProducts();
+
+async function renderCatalog(){
+  const filtered=await getFilteredProducts();
   const grid=document.getElementById('catalogProductsGrid');
   const count=document.getElementById('catalogCount');
   if(!filtered.length){
-    grid.innerHTML=emptyBlock(db.products.length?'Ничего не найдено':'Каталог пуст','Попробуйте сбросить фильтры или загляните позже.','🔍');
+    const products = await loadProducts();
+    grid.innerHTML=emptyBlock(products.length?'Ничего не найдено':'Каталог пуст','Попробуйте сбросить фильтры или загляните позже.','🔍');
   } else {
-    grid.innerHTML=filtered.map(p=>productCardHTML(p)).join('');
+    const cards = [];
+    for (const p of filtered) cards.push(await productCardHTML(p));
+    grid.innerHTML = cards.join('');
   }
-  count.textContent=db.products.length?`Найдено: ${filtered.length} ${bouquetWord(filtered.length)}`:'В каталоге пока нет букетов';
+  const products = await loadProducts();
+  count.textContent=products.length?`Найдено: ${filtered.length} ${bouquetWord(filtered.length)}`:'В каталоге пока нет букетов';
 }
 
-function renderFavorites(){
+async function renderFavorites(){
   const grid=document.getElementById('favoritesGrid');
-  const user = getCurrentUser();
-  const favProducts = user && user.favorites ? db.products.filter(p=>user.favorites.includes(p.id)) : [];
+  if (!currentUser) {
+    grid.innerHTML=`<div class="empty-state"><div class="empty-state-icon"><span style="font-size:36px">♡</span></div><h3>Войдите в аккаунт</h3><p>Чтобы сохранять избранное, нужно войти</p><button class="btn-primary" style="margin-top:24px;display:inline-flex" onclick="openAuthModal()">Войти</button></div>`;
+    return;
+  }
+  const favIds = await loadUserLists('favorites');
+  const products = await loadProducts();
+  const favProducts = products.filter(p=>favIds.includes(p.id));
   if(!favProducts.length){
     grid.innerHTML=`<div class="empty-state"><div class="empty-state-icon"><span style="font-size:36px">♡</span></div><h3>В избранном пока пусто</h3><p>Нажмите на сердечко ♡ на карточке букета, чтобы добавить его сюда</p><button class="btn-primary" style="margin-top:24px;display:inline-flex" onclick="navigate('catalog')">Перейти в каталог</button></div>`;
     return;
   }
-  grid.innerHTML=favProducts.map(p=>productCardHTML(p)).join('');
+  const cards = [];
+  for (const p of favProducts) cards.push(await productCardHTML(p));
+  grid.innerHTML = cards.join('');
 }
 
 function bouquetWord(n){ const l=n%100,o=n%10; if(l>=11&&l<=19)return'букетов'; if(o===1)return'букет'; if(o>=2&&o<=4)return'букета'; return'букетов'; }
 function emptyBlock(title,sub,icon){ return `<div class="empty-state"><div class="empty-state-icon"><span style="font-size:36px">${icon}</span></div><h3>${esc(title)}</h3><p>${esc(sub)}</p></div>`; }
 
-function handleFavClick(){
-  const user = getCurrentUser();
-  if(!user){ openAuthModal(); return; }
+async function handleFavClick(){
+  if(!currentUser){ openAuthModal(); return; }
   navigate('favorites');
 }
-function handleCartClick(){
-  const user = getCurrentUser();
-  if(!user){ openAuthModal(); return; }
-  openCart();
+async function handleCartClick(){
+  if(!currentUser){ openAuthModal(); return; }
+  await openCart();
 }
 
-function toggleFav(e,id){
+async function toggleFav(e,id){
   e.stopPropagation();
-  const user = getCurrentUser();
-  if(!user){ openAuthModal(); return; }
-  if(!user.favorites) user.favorites = [];
-  const idx = user.favorites.indexOf(id);
-  if(idx>-1){
-    user.favorites.splice(idx,1);
-    showToast('Удалено из избранного');
-  } else {
-    user.favorites.push(id);
-    showToast('Добавлено в избранное ♡');
+  if(!currentUser){ openAuthModal(); return; }
+  const favIds = await loadUserLists('favorites');
+  const idx = favIds.indexOf(id);
+  try {
+    if(idx>-1){
+      await supabase.from('user_lists').delete().eq('user_id', currentUser.id).eq('type', 'favorites').eq('product_id', id);
+      showToast('Удалено из избранного');
+    } else {
+      await supabase.from('user_lists').insert({ user_id: currentUser.id, type: 'favorites', product_id: id });
+      showToast('Добавлено в избранное ♡');
+    }
+    await updateBadges();
+    await renderHomeProducts();
+    await renderCatalog();
+    if(document.getElementById('view-favorites').classList.contains('active')) await renderFavorites();
+  } catch (err) {
+    console.error(err);
+    showToast('Ошибка', 'error');
   }
-  const userIdx = db.users.findIndex(u=>u.id===user.id);
-  db.users[userIdx] = user;
-  saveDB();
-  updateBadges();
-  renderHomeProducts();
-  renderCatalog();
-  if(document.getElementById('view-favorites').classList.contains('active')) renderFavorites();
 }
-function addToCart(e,id){ 
+
+async function addToCart(e,id){ 
   e.stopPropagation(); 
-  const user = getCurrentUser();
-  if(!user){ openAuthModal(); return; }
-  const p=db.products.find(x=>x.id===id); 
-  if(!user.cart) user.cart = [];
-  const ex=user.cart.find(c=>c===id); 
-  if(ex){
-    user.cart=user.cart.filter(c=>c!==id);
-    showToast(p.name+' удалён из корзины');
-  } else {
-    user.cart.push(id);
-    showToast(p.name+' добавлен в корзину');
+  if(!currentUser){ openAuthModal(); return; }
+  const products = await loadProducts();
+  const p = products.find(x=>x.id===id);
+  const cartIds = await loadUserLists('cart');
+  const ex = cartIds.find(c=>c===id);
+  try {
+    if(ex){
+      await supabase.from('user_lists').delete().eq('user_id', currentUser.id).eq('type', 'cart').eq('product_id', id);
+      showToast(p.name+' удалён из корзины');
+    } else {
+      await supabase.from('user_lists').insert({ user_id: currentUser.id, type: 'cart', product_id: id });
+      showToast(p.name+' добавлен в корзину');
+    }
+    await updateBadges(); 
+    await renderHomeProducts(); 
+    await renderCatalog(); 
+    if(document.getElementById('view-favorites').classList.contains('active')) await renderFavorites();
+  } catch (err) {
+    console.error(err);
+    showToast('Ошибка', 'error');
   }
-  const userIdx = db.users.findIndex(u=>u.id===user.id);
-  db.users[userIdx] = user;
-  saveDB();
-  updateBadges(); 
-  renderHomeProducts(); 
-  renderCatalog(); 
-  if(document.getElementById('view-favorites').classList.contains('active')) renderFavorites(); 
 }
-function updateBadges(){ 
-  const user = getCurrentUser();
-  const cartCount = user && user.cart ? user.cart.length : 0;
-  const favCount = user && user.favorites ? user.favorites.length : 0;
+
+async function updateBadges(){ 
+  const cartCount = currentUser ? (await loadUserLists('cart')).length : 0;
+  const favCount = currentUser ? (await loadUserLists('favorites')).length : 0;
   const cb=document.getElementById('cartBadge'),fb=document.getElementById('favBadge'); 
   cb.textContent=cartCount; 
   cb.classList.toggle('active',cartCount>0); 
   fb.textContent=favCount; 
   fb.classList.toggle('active',favCount>0); 
 }
-function openCart(){
-  const user = getCurrentUser();
-  if(!user){ openAuthModal(); return; }
+
+async function openCart(){
+  if(!currentUser){ openAuthModal(); return; }
   const c=document.getElementById('cartContent');
-  const cartIds = user.cart || [];
-  const cartProducts = cartIds.map(id=>db.products.find(p=>p.id===id)).filter(Boolean);
+  const cartIds = await loadUserLists('cart');
+  const products = await loadProducts();
+  const cartProducts = cartIds.map(id=>products.find(p=>p.id===id)).filter(Boolean);
   if(!cartProducts.length){ 
     c.innerHTML=`<div class="cart-empty"><div class="cart-empty-icon"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg></div><p style="font-size:16px;font-weight:600;margin-bottom:8px">Корзина пуста</p><p style="font-size:14px">Добавьте букеты из каталога</p><button class="btn-primary" style="margin-top:24px" onclick="closeCart();navigate('catalog')">Перейти в каталог</button></div>`; 
   } else { 
@@ -1270,132 +1405,220 @@ function openCart(){
   }
   document.getElementById('cartOverlay').classList.add('active'); document.body.style.overflow='hidden';
 }
+
 function closeCart(){ document.getElementById('cartOverlay').classList.remove('active'); document.body.style.overflow=''; }
 function closeCartOutside(e){ if(e.target.id==='cartOverlay') closeCart(); }
-function removeFromCart(id){ 
-  const user = getCurrentUser();
-  if(!user) return;
-  const p=db.products.find(x=>x.id===id); 
-  user.cart=user.cart.filter(c=>c!==id);
-  const userIdx = db.users.findIndex(u=>u.id===user.id);
-  db.users[userIdx] = user;
-  saveDB();
-  updateBadges(); 
-  renderHomeProducts(); 
-  renderCatalog(); 
-  if(document.getElementById('view-favorites').classList.contains('active')) renderFavorites(); 
-  openCart(); 
-  showToast(p.name+' удалён из корзины'); 
+
+async function removeFromCart(id){ 
+  if(!currentUser) return;
+  const products = await loadProducts();
+  const p = products.find(x=>x.id===id);
+  try {
+    await supabase.from('user_lists').delete().eq('user_id', currentUser.id).eq('type', 'cart').eq('product_id', id);
+    await updateBadges(); 
+    await renderHomeProducts(); 
+    await renderCatalog(); 
+    if(document.getElementById('view-favorites').classList.contains('active')) await renderFavorites(); 
+    await openCart(); 
+    showToast(p.name+' удалён из корзины');
+  } catch (err) {
+    console.error(err);
+    showToast('Ошибка', 'error');
+  }
 }
 
-function openCheckout(){
-  const user = getCurrentUser();
-  if(!user || !user.cart || !user.cart.length){ showToast('Корзина пуста'); return; }
-  const cartProducts = user.cart.map(id=>db.products.find(p=>p.id===id)).filter(Boolean);
+async function openCheckout(){
+  if(!currentUser || !currentUser.cart || !currentUser.cart.length){ showToast('Корзина пуста'); return; }
+  const cartIds = await loadUserLists('cart');
+  const products = await loadProducts();
+  const cartProducts = cartIds.map(id=>products.find(p=>p.id===id)).filter(Boolean);
   const total=cartProducts.reduce((s,i)=>s+i.price,0);
   document.getElementById('checkoutSummary').innerHTML=`<div class="checkout-summary-title">Ваш заказ:</div><div class="checkout-summary-items">${cartProducts.map(i=>`<div class="checkout-summary-item"><span>${esc(i.name)}</span><span>${i.price.toLocaleString()} ₽</span></div>`).join('')}</div><div class="checkout-summary-total"><span>Итого:</span><span>${total.toLocaleString()} ₽</span></div>`;
   closeCart(); document.getElementById('checkoutOverlay').classList.add('active'); document.body.style.overflow='hidden';
 }
+
 function closeCheckout(){ document.getElementById('checkoutOverlay').classList.remove('active'); document.body.style.overflow=''; }
-function submitCheckout(e){
+
+async function submitCheckout(e){
   e.preventDefault();
-  const user = getCurrentUser();
-  if(!user || !user.cart || !user.cart.length) return;
-  const cartProducts = user.cart.map(id=>db.products.find(p=>p.id===id)).filter(Boolean);
+  if(!currentUser) return;
+  const cartIds = await loadUserLists('cart');
+  const products = await loadProducts();
+  const cartProducts = cartIds.map(id=>products.find(p=>p.id===id)).filter(Boolean);
   const total=cartProducts.reduce((s,i)=>s+i.price,0);
-  db.orders.unshift({ id:Date.now(), userId:user.id, type:'cart', date:new Date().toISOString(), name:val('ckName'), phone:val('ckPhone'), address:val('ckAddress'), deliveryDate:val('ckDate'), deliveryTime:val('ckTime'), comment:val('ckComment'), items:cartProducts.map(i=>({name:i.name,price:i.price})), total, status:'new' });
-  user.cart = [];
-  const userIdx = db.users.findIndex(u=>u.id===user.id);
-  db.users[userIdx] = user;
-  saveDB(); 
-  closeCheckout(); 
-  updateBadges(); 
-  renderHomeProducts(); 
-  renderCatalog();
-  e.target.reset(); 
-  if(isAdmin()) renderAdmin();
-  openThanks();
+  
+  try {
+    await supabase.from('orders').insert({
+      user_id: currentUser.id,
+      type: 'cart',
+      name: val('ckName'),
+      phone: val('ckPhone'),
+      address: val('ckAddress'),
+      delivery_date: val('ckDate'),
+      delivery_time: val('ckTime'),
+      comment: val('ckComment'),
+      items: cartProducts.map(i=>({name:i.name,price:i.price})),
+      total,
+      status: 'new'
+    });
+    
+    await supabase.from('user_lists').delete().eq('user_id', currentUser.id).eq('type', 'cart');
+    
+    closeCheckout(); 
+    await updateBadges(); 
+    await renderHomeProducts(); 
+    await renderCatalog();
+    e.target.reset(); 
+    openThanks();
+  } catch (err) {
+    console.error(err);
+    showToast('Ошибка оформления заказа', 'error');
+  }
 }
 
 function fillCustomOccasions(){ document.getElementById('coOccasion').innerHTML='<option value="">Выберите повод</option>'+OCCASIONS.map(o=>`<option>${esc(o)}</option>`).join(''); }
-function submitCustomOrder(e){
+
+async function submitCustomOrder(e){
   e.preventDefault();
-  const user = getCurrentUser();
-  db.orders.unshift({ id:Date.now(), userId:user?user.id:null, type:'custom', date:new Date().toISOString(), name:val('coName'), phone:val('coPhone'), occasion:val('coOccasion'), budget:val('coBudget'), deliveryDate:val('coDate'), wishes:val('coWishes'), status:'new' });
-  saveDB(); e.target.reset();
-  if(isAdmin()) renderAdmin();
-  openThanks();
+  try {
+    await supabase.from('orders').insert({
+      user_id: currentUser ? currentUser.id : null,
+      type: 'custom',
+      name: val('coName'),
+      phone: val('coPhone'),
+      occasion: val('coOccasion'),
+      budget: val('coBudget'),
+      delivery_date: val('coDate'),
+      wishes: val('coWishes'),
+      status: 'new'
+    });
+    e.target.reset();
+    openThanks();
+  } catch (err) {
+    console.error(err);
+    showToast('Ошибка отправки заявки', 'error');
+  }
 }
 
 function openThanks(){ document.getElementById('thanksOverlay').classList.add('active'); document.body.style.overflow='hidden'; }
 function closeThanks(){ document.getElementById('thanksOverlay').classList.remove('active'); document.body.style.overflow=''; }
 
-function renderReviews(){
+async function renderReviews(){
+  const reviews = await loadReviews();
   const grid=document.getElementById('reviewsGrid');
-  if(!db.reviews.length){ grid.innerHTML=emptyBlock('Пока нет отзывов','Отзывы появятся здесь, когда покупатели поделятся впечатлениями.','💬'); return; }
-  grid.innerHTML=db.reviews.map(r=>`<div class="review-card"><div class="review-header"><div class="review-avatar">${esc(r.name.charAt(0))}</div><div class="review-meta"><h4>${esc(r.name)}</h4><div class="review-date">${esc(r.date)}</div></div></div><div class="review-stars">${'★'.repeat(r.rating)}${'☆'.repeat(5-r.rating)}</div><p class="review-text">${esc(r.text)}</p>${r.source?`<span class="review-source ${r.source}">${r.source==='gis'?'2ГИС':r.source==='ya'?'Яндекс.Карты':'Сайт'}</span>`:''}</div>`).join('');
+  if(!reviews.length){ grid.innerHTML=emptyBlock('Пока нет отзывов','Отзывы появятся здесь, когда покупатели поделятся впечатлениями.','💬'); return; }
+  grid.innerHTML=reviews.map(r=>`<div class="review-card"><div class="review-header"><div class="review-avatar">${esc(r.name.charAt(0))}</div><div class="review-meta"><h4>${esc(r.name)}</h4><div class="review-date">${esc(new Date(r.created_at).toLocaleDateString('ru-RU'))}</div></div></div><div class="review-stars">${'★'.repeat(r.rating)}${'☆'.repeat(5-r.rating)}</div><p class="review-text">${esc(r.text)}</p>${r.source?`<span class="review-source ${r.source}">${r.source==='gis'?'2ГИС':r.source==='ya'?'Яндекс.Карты':'Сайт'}</span>`:''}</div>`).join('');
 }
+
 function openReviewModal(){ 
-  const user = getCurrentUser();
-  if(user){ document.getElementById('reviewName').value = user.name || user.email; }
+  if(currentUser){ document.getElementById('reviewName').value = currentUser.name || currentUser.email; }
   document.getElementById('reviewOverlay').classList.add('active'); document.body.style.overflow='hidden'; 
 }
 function closeReviewModal(){ document.getElementById('reviewOverlay').classList.remove('active'); document.body.style.overflow=''; }
-function submitReview(e){
+
+async function submitReview(e){
   e.preventDefault();
-  const t=new Date(); const m=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
-  db.reviews.unshift({ name:val('reviewName'), date:`${t.getDate()} ${m[t.getMonth()]} ${t.getFullYear()}`, rating:+val('reviewRating'), text:val('reviewText'), source:'site' });
-  saveDB(); renderReviews(); closeReviewModal(); e.target.reset();
-  showToast('Спасибо за ваш отзыв!','success');
+  if(!currentUser){ showToast('Войдите, чтобы оставить отзыв', 'error'); return; }
+  try {
+    await supabase.from('reviews').insert({
+      user_id: currentUser.id,
+      name: val('reviewName'),
+      rating: +val('reviewRating'),
+      text: val('reviewText'),
+      source: 'site'
+    });
+    await renderReviews();
+    closeReviewModal();
+    e.target.reset();
+    showToast('Спасибо за ваш отзыв!','success');
+  } catch (err) {
+    console.error(err);
+    showToast('Ошибка', 'error');
+  }
 }
 
+// ============ ADMIN ============
 function switchAdminTab(tab){
   document.querySelectorAll('.admin-tab').forEach(t=>t.classList.toggle('active',t.dataset.tab===tab));
   document.querySelectorAll('.admin-panel').forEach(p=>p.classList.remove('active'));
   document.getElementById('panel-'+tab).classList.add('active');
 }
-function renderAdmin(){
-  document.getElementById('tabCountProducts').textContent=db.products.length;
-  document.getElementById('tabCountCategories').textContent=db.categories.length;
-  document.getElementById('tabCountOrders').textContent=db.orders.length;
-  renderAdminProducts(); renderAdminCategories(); renderAdminOrders();
+
+async function renderAdmin(){
+  const products = await loadProducts();
+  const categories = await loadCategories();
+  const orders = await loadOrders();
+  document.getElementById('tabCountProducts').textContent = products.length;
+  document.getElementById('tabCountCategories').textContent = categories.length;
+  document.getElementById('tabCountOrders').textContent = orders.length;
+  renderAdminProducts(products);
+  renderAdminCategories(categories, products);
+  renderAdminOrders(orders);
 }
-function renderAdminProducts(){
+
+function renderAdminProducts(products){
   const el=document.getElementById('adminProductsList');
-  if(!db.products.length){ el.innerHTML=emptyBlock('Букетов пока нет','Нажмите «Добавить букет», чтобы создать первый.','🌷'); return; }
-  el.innerHTML=`<div class="table-wrap"><table class="admin-table"><thead><tr><th>Фото</th><th>Название</th><th>Категория</th><th>Повод</th><th>Цена</th><th>Действия</th></tr></thead><tbody>${db.products.map(p=>`<tr><td><img class="admin-thumb" src="${escAttr(p.img)}" onerror="this.src='${DEFAULT_CAT_IMG}'"></td><td><b>${esc(p.name)}</b><div class="order-detail">${esc(p.desc)}</div></td><td>${esc(p.category||'—')}</td><td>${esc(p.occasion||'—')}</td><td style="white-space:nowrap">${p.price.toLocaleString()} ₽</td><td style="white-space:nowrap"><button class="admin-edit" onclick="openProductForm(${p.id})" title="Редактировать"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button><button class="admin-del" onclick="deleteProduct(${p.id})" title="Удалить"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button></td></tr>`).join('')}</tbody></table></div>`;
+  if(!products.length){ el.innerHTML=emptyBlock('Букетов пока нет','Нажмите «Добавить букет», чтобы создать первый.','🌷'); return; }
+  el.innerHTML=`<div class="table-wrap"><table class="admin-table"><thead><tr><th>Фото</th><th>Название</th><th>Категория</th><th>Повод</th><th>Цена</th><th>Действия</th></tr></thead><tbody>${products.map(p=>`<tr><td><img class="admin-thumb" src="${escAttr(p.img)}" onerror="this.src='${DEFAULT_CAT_IMG}'"></td><td><b>${esc(p.name)}</b><div class="order-detail">${esc(p.desc)}</div></td><td>${esc(p.category||'—')}</td><td>${esc(p.occasion||'—')}</td><td style="white-space:nowrap">${p.price.toLocaleString()} ₽</td><td style="white-space:nowrap"><button class="admin-edit" onclick="openProductForm(${p.id})" title="Редактировать"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button><button class="admin-del" onclick="deleteProduct(${p.id})" title="Удалить"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button></td></tr>`).join('')}</tbody></table></div>`;
 }
-function renderAdminCategories(){
+
+function renderAdminCategories(categories, products){
   const el=document.getElementById('adminCategoriesList');
-  if(!db.categories.length){ el.innerHTML=emptyBlock('Категорий пока нет','Добавьте категорию, чтобы структурировать каталог.','🗂️'); return; }
-  el.innerHTML=`<div class="table-wrap"><table class="admin-table"><thead><tr><th>Фото</th><th>Название</th><th>Букетов</th><th>Действия</th></tr></thead><tbody>${db.categories.map(c=>{ const cnt=db.products.filter(p=>p.category===c.name).length; return `<tr><td><img class="admin-thumb" src="${escAttr(c.img||DEFAULT_CAT_IMG)}"></td><td><b>${esc(c.name)}</b></td><td>${cnt}</td><td><button class="admin-del" onclick="deleteCategory('${escAttr(c.name)}')" title="Удалить"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button></td></tr>`; }).join('')}</tbody></table></div>`;
+  if(!categories.length){ el.innerHTML=emptyBlock('Категорий пока нет','Добавьте категорию, чтобы структурировать каталог.','🗂️'); return; }
+  el.innerHTML=`<div class="table-wrap"><table class="admin-table"><thead><tr><th>Фото</th><th>Название</th><th>Букетов</th><th>Действия</th></tr></thead><tbody>${categories.map(c=>{ const cnt=products.filter(p=>p.category===c.name).length; return `<tr><td><img class="admin-thumb" src="${escAttr(c.img||DEFAULT_CAT_IMG)}"></td><td><b>${esc(c.name)}</b></td><td>${cnt}</td><td><button class="admin-del" onclick="deleteCategory('${escAttr(c.name)}')" title="Удалить"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button></td></tr>`; }).join('')}</tbody></table></div>`;
 }
-function renderAdminOrders(){
+
+function renderAdminOrders(orders){
   const el=document.getElementById('adminOrdersList');
   const stats=document.getElementById('adminOrderStats');
-  const newC=db.orders.filter(o=>o.status==='new').length;
-  const progC=db.orders.filter(o=>o.status==='progress').length;
-  const doneC=db.orders.filter(o=>o.status==='done').length;
-  const revenue=db.orders.filter(o=>o.type==='cart').reduce((s,o)=>s+(o.total||0),0);
-  stats.innerHTML=`<div class="admin-stat"><div class="num">${db.orders.length}</div><div class="lbl">Всего заказов</div></div><div class="admin-stat"><div class="num" style="color:var(--warning)">${newC}</div><div class="lbl">Новых</div></div><div class="admin-stat"><div class="num" style="color:var(--info)">${progC}</div><div class="lbl">В работе</div></div><div class="admin-stat"><div class="num" style="color:var(--success)">${doneC}</div><div class="lbl">Выполнено</div></div>`;
-  if(!db.orders.length){ el.innerHTML=emptyBlock('Заказов пока нет','Заказы из корзины и заявок на букет появятся здесь.','📦'); return; }
-  el.innerHTML=`<div class="table-wrap"><table class="admin-table"><thead><tr><th>Дата</th><th>Тип</th><th>Клиент</th><th>Детали</th><th>Сумма</th><th>Статус</th><th>Действия</th></tr></thead><tbody>${db.orders.map(o=>{ const d=new Date(o.date); const dateStr=d.toLocaleDateString('ru-RU')+' '+d.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}); let details=''; if(o.type==='cart'){ details=`<b>Адрес:</b> ${esc(o.address||'—')}<br><b>Доставка:</b> ${esc(o.deliveryDate||'—')} ${esc(o.deliveryTime||'')}<br><b>Товары:</b> ${o.items.map(i=>esc(i.name)).join(', ')}${o.comment?`<br><b>Коммент:</b> ${esc(o.comment)}`:''}`; } else { details=`<b>Повод:</b> ${esc(o.occasion||'—')}<br><b>Бюджет:</b> ${esc(o.budget||'—')}<br><b>Дата:</b> ${esc(o.deliveryDate||'—')}${o.wishes?`<br><b>Пожелания:</b> ${esc(o.wishes)}`:''}`; } return `<tr><td style="white-space:nowrap">${dateStr}</td><td><span class="status-pill" style="background:${o.type==='cart'?'#dbeafe':'#e0e7ff'};color:${o.type==='cart'?'#1e40af':'#3730a3'}">${o.type==='cart'?'Корзина':'Заявка'}</span></td><td><b>${esc(o.name)}</b><div class="order-detail">${esc(o.phone)}</div></td><td class="order-detail" style="max-width:320px">${details}</td><td style="white-space:nowrap">${o.type==='cart'?(o.total||0).toLocaleString()+' ₽':'—'}</td><td><select class="status-select st-${o.status}" onchange="setOrderStatus(${o.id},this.value)">${Object.keys(ORDER_STATUSES).map(s=>`<option value="${s}" ${o.status===s?'selected':''}>${ORDER_STATUSES[s]}</option>`).join('')}</select></td><td><button class="admin-del" onclick="deleteOrder(${o.id})" title="Удалить"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button></td></tr>`; }).join('')}</tbody></table></div>`;
+  const newC=orders.filter(o=>o.status==='new').length;
+  const progC=orders.filter(o=>o.status==='progress').length;
+  const doneC=orders.filter(o=>o.status==='done').length;
+  const revenue=orders.filter(o=>o.type==='cart').reduce((s,o)=>s+(o.total||0),0);
+  stats.innerHTML=`<div class="admin-stat"><div class="num">${orders.length}</div><div class="lbl">Всего заказов</div></div><div class="admin-stat"><div class="num" style="color:var(--warning)">${newC}</div><div class="lbl">Новых</div></div><div class="admin-stat"><div class="num" style="color:var(--info)">${progC}</div><div class="lbl">В работе</div></div><div class="admin-stat"><div class="num" style="color:var(--success)">${doneC}</div><div class="lbl">Выполнено</div></div>`;
+  if(!orders.length){ el.innerHTML=emptyBlock('Заказов пока нет','Заказы из корзины и заявок на букет появятся здесь.','📦'); return; }
+  el.innerHTML=`<div class="table-wrap"><table class="admin-table"><thead><tr><th>Дата</th><th>Тип</th><th>Клиент</th><th>Детали</th><th>Сумма</th><th>Статус</th><th>Действия</th></tr></thead><tbody>${orders.map(o=>{ const d=new Date(o.created_at); const dateStr=d.toLocaleDateString('ru-RU')+' '+d.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}); let details=''; if(o.type==='cart'){ details=`<b>Адрес:</b> ${esc(o.address||'—')}<br><b>Доставка:</b> ${esc(o.delivery_date||'—')} ${esc(o.delivery_time||'')}<br><b>Товары:</b> ${o.items.map(i=>esc(i.name)).join(', ')}${o.comment?`<br><b>Коммент:</b> ${esc(o.comment)}`:''}`; } else { details=`<b>Повод:</b> ${esc(o.occasion||'—')}<br><b>Бюджет:</b> ${esc(o.budget||'—')}<br><b>Дата:</b> ${esc(o.delivery_date||'—')}${o.wishes?`<br><b>Пожелания:</b> ${esc(o.wishes)}`:''}`; } return `<tr><td style="white-space:nowrap">${dateStr}</td><td><span class="status-pill" style="background:${o.type==='cart'?'#dbeafe':'#e0e7ff'};color:${o.type==='cart'?'#1e40af':'#3730a3'}">${o.type==='cart'?'Корзина':'Заявка'}</span></td><td><b>${esc(o.name)}</b><div class="order-detail">${esc(o.phone)}</div></td><td class="order-detail" style="max-width:320px">${details}</td><td style="white-space:nowrap">${o.type==='cart'?(o.total||0).toLocaleString()+' ₽':'—'}</td><td><select class="status-select st-${o.status}" onchange="setOrderStatus(${o.id},this.value)">${Object.keys(ORDER_STATUSES).map(s=>`<option value="${s}" ${o.status===s?'selected':''}>${ORDER_STATUSES[s]}</option>`).join('')}</select></td><td><button class="admin-del" onclick="deleteOrder(${o.id})" title="Удалить"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button></td></tr>`; }).join('')}</tbody></table></div>`;
 }
-function setOrderStatus(id,v){ const o=db.orders.find(x=>x.id===id); if(o){ o.status=v; saveDB(); renderAdmin(); showToast('Статус: '+ORDER_STATUSES[v]); } }
-function deleteOrder(id){ if(!confirm('Удалить заказ?'))return; db.orders=db.orders.filter(o=>o.id!==id); saveDB(); renderAdmin(); showToast('Заказ удалён'); }
 
-function fillFormSelects(){
+async function setOrderStatus(id,v){
+  try {
+    await supabase.from('orders').update({ status: v }).eq('id', id);
+    await renderAdmin();
+    showToast('Статус: '+ORDER_STATUSES[v]);
+  } catch (err) {
+    console.error(err);
+    showToast('Ошибка', 'error');
+  }
+}
+
+async function deleteOrder(id){
+  if(!confirm('Удалить заказ?'))return;
+  try {
+    await supabase.from('orders').delete().eq('id', id);
+    await renderAdmin();
+    showToast('Заказ удалён');
+  } catch (err) {
+    console.error(err);
+    showToast('Ошибка', 'error');
+  }
+}
+
+async function fillFormSelects(){
+  const categories = await loadCategories();
   const cat=document.getElementById('pfCategory');
-  cat.innerHTML='<option value="">Без категории</option>'+db.categories.map(c=>`<option value="${escAttr(c.name)}">${esc(c.name)}</option>`).join('');
+  cat.innerHTML='<option value="">Без категории</option>'+categories.map(c=>`<option value="${escAttr(c.name)}">${esc(c.name)}</option>`).join('');
   const occ=document.getElementById('pfOccasion');
   occ.innerHTML='<option value="">Без повода</option>'+OCCASIONS.map(o=>`<option value="${escAttr(o)}">${esc(o)}</option>`).join('');
 }
-function openProductForm(id){
-  fillFormSelects();
+
+async function openProductForm(id){
+  await fillFormSelects();
   resetFileUpload('pf');
   document.getElementById('productFormTitle').textContent=id?'Редактировать букет':'Добавить букет';
   if(id){
-    const p=db.products.find(x=>x.id===id);
+    const products = await loadProducts();
+    const p = products.find(x=>x.id===id);
+    if (!p) return;
     document.getElementById('pfId').value=p.id;
     document.getElementById('pfName').value=p.name;
     document.getElementById('pfDesc').value=p.desc;
@@ -1413,44 +1636,100 @@ function openProductForm(id){
   }
   document.getElementById('productOverlay').classList.add('active'); document.body.style.overflow='hidden';
 }
+
 function closeProductForm(){ document.getElementById('productOverlay').classList.remove('active'); document.body.style.overflow=''; }
-function saveProduct(e){
+
+async function saveProduct(e){
   e.preventDefault();
   if(!formImages.pf){ showToast('Загрузите фото букета','error'); return; }
   const id=document.getElementById('pfId').value;
   const data={ name:val('pfName'), desc:val('pfDesc'), price:+val('pfPrice')||0, category:val('pfCategory'), occasion:val('pfOccasion'), img:formImages.pf };
-  if(id){ const p=db.products.find(x=>x.id===+id); Object.assign(p,data); showToast('Букет обновлён','success'); }
-  else { db.products.push({ id:Date.now(), ...data }); showToast('Букет добавлен','success'); }
-  saveDB(); closeProductForm(); renderAdmin(); renderHomeProducts(); renderHomeCategories(); renderCatalog();
-  if(document.getElementById('view-favorites').classList.contains('active')) renderFavorites();
+  try {
+    if(id){
+      await supabase.from('products').update(data).eq('id', +id);
+      showToast('Букет обновлён','success');
+    } else {
+      await supabase.from('products').insert(data);
+      showToast('Букет добавлен','success');
+    }
+    closeProductForm();
+    await renderAdmin();
+    await renderHomeProducts();
+    await renderHomeCategories();
+    await renderCatalog();
+    if(document.getElementById('view-favorites').classList.contains('active')) await renderFavorites();
+  } catch (err) {
+    console.error(err);
+    showToast('Ошибка сохранения', 'error');
+  }
 }
-function deleteProduct(id){ if(!confirm('Удалить букет?'))return; db.products=db.products.filter(p=>p.id!==id); saveDB(); updateBadges(); renderAdmin(); renderHomeProducts(); renderCatalog(); if(document.getElementById('view-favorites').classList.contains('active')) renderFavorites(); showToast('Букет удалён'); }
 
-function openCategoryForm(){
+async function deleteProduct(id){
+  if(!confirm('Удалить букет?'))return;
+  try {
+    await supabase.from('products').delete().eq('id', id);
+    await updateBadges();
+    await renderAdmin();
+    await renderHomeProducts();
+    await renderCatalog();
+    if(document.getElementById('view-favorites').classList.contains('active')) await renderFavorites();
+    showToast('Букет удалён');
+  } catch (err) {
+    console.error(err);
+    showToast('Ошибка', 'error');
+  }
+}
+
+async function openCategoryForm(){
   resetFileUpload('cf');
   document.getElementById('cfName').value='';
   document.getElementById('categoryOverlay').classList.add('active'); document.body.style.overflow='hidden';
 }
+
 function closeCategoryForm(){ document.getElementById('categoryOverlay').classList.remove('active'); document.body.style.overflow=''; }
-function saveCategory(e){
+
+async function saveCategory(e){
   e.preventDefault();
   if(!formImages.cf){ showToast('Загрузите фото категории','error'); return; }
   const name=val('cfName').trim();
-  if(db.categories.some(c=>c.name.toLowerCase()===name.toLowerCase())){ showToast('Такая категория уже есть','error'); return; }
-  db.categories.push({ name, img:formImages.cf });
-  saveDB(); closeCategoryForm(); e.target.reset(); formImages.cf=null;
-  renderAdmin(); renderHomeCategories(); renderFilterTags(); renderCatalog(); renderHomeProducts();
-  showToast('Категория добавлена','success');
-}
-function deleteCategory(name){
-  if(!confirm('Удалить категорию? Букеты этой категории останутся без категории.'))return;
-  db.categories=db.categories.filter(c=>c.name!==name);
-  db.products.forEach(p=>{ if(p.category===name) p.category=''; });
-  saveDB(); renderAdmin(); renderHomeCategories(); renderFilterTags(); renderCatalog(); renderHomeProducts();
-  showToast('Категория удалена');
+  try {
+    await supabase.from('categories').insert({ name, img: formImages.cf });
+    closeCategoryForm();
+    e.target.reset();
+    formImages.cf=null;
+    await renderAdmin();
+    await renderHomeCategories();
+    await renderFilterTags();
+    await renderCatalog();
+    await renderHomeProducts();
+    showToast('Категория добавлена','success');
+  } catch (err) {
+    if (err.message && err.message.includes('duplicate')) {
+      showToast('Такая категория уже есть','error');
+    } else {
+      showToast('Ошибка сохранения','error');
+    }
+  }
 }
 
-/* ============ AUTH ============ */
+async function deleteCategory(name){
+  if(!confirm('Удалить категорию? Букеты этой категории останутся без категории.'))return;
+  try {
+    await supabase.from('categories').delete().eq('name', name);
+    await supabase.from('products').update({ category: '' }).eq('category', name);
+    await renderAdmin();
+    await renderHomeCategories();
+    await renderFilterTags();
+    await renderCatalog();
+    await renderHomeProducts();
+    showToast('Категория удалена');
+  } catch (err) {
+    console.error(err);
+    showToast('Ошибка', 'error');
+  }
+}
+
+// ============ AUTH MODAL ============
 let authMode = 'login';
 function openAuthModal(){ 
   document.getElementById('authOverlay').classList.add('active'); 
@@ -1472,69 +1751,49 @@ function switchAuthTab(mode){
   document.getElementById('authPhoneGroup').style.display = mode==='register' ? 'block' : 'none';
   document.getElementById('authError').classList.remove('show');
 }
-function submitAuth(e){
+
+// ============ ADMIN LOGIN ============
+function openAdminLogin(){ document.getElementById('loginOverlay').classList.add('active'); document.getElementById('loginError').classList.remove('show'); document.body.style.overflow='hidden'; setTimeout(()=>document.getElementById('loginUser').focus(),100); }
+function closeAdminLogin(){ document.getElementById('loginOverlay').classList.remove('active'); document.body.style.overflow=''; }
+function submitLogin(e){
   e.preventDefault();
-  const email = val('authEmail').toLowerCase();
-  const password = val('authPassword');
-  const errEl = document.getElementById('authError');
-  
-  if(authMode==='login'){
-    const user = db.users.find(u=>u.email.toLowerCase()===email && u.password===password);
-    if(!user){ errEl.textContent='Неверный email или пароль'; errEl.classList.add('show'); return; }
-    setCurrentUser(user);
-    closeAuthModal();
-    showToast('Добро пожаловать, '+user.name+'!','success');
+  const u=document.getElementById('loginUser').value.trim();
+  const p=document.getElementById('loginPass').value;
+  if(u==='admin' && p==='admin'){
+    isAdmin = true;
+    closeAdminLogin(); refreshAdminUI(); e.target.reset();
+    showToast('Добро пожаловать, админ!', 'success');
+    navigate('admin');
   } else {
-    if(db.users.some(u=>u.email.toLowerCase()===email)){ errEl.textContent='Пользователь с таким email уже существует'; errEl.classList.add('show'); return; }
-    const newUser = {
-      id: 'user_'+Date.now(),
-      name: val('authName'),
-      email: email,
-      phone: val('authPhone'),
-      password: password,
-      cart: [],
-      favorites: [],
-      createdAt: new Date().toISOString()
-    };
-    db.users.push(newUser);
-    saveDB();
-    setCurrentUser(newUser);
-    closeAuthModal();
-    showToast('Регистрация успешна!','success');
+    document.getElementById('loginError').classList.add('show');
   }
 }
-function loginVK(){
-  showToast('Вход через ВК в разработке','error');
-}
-function logout(){
-  setCurrentUser(null);
-  showToast('Вы вышли из аккаунта');
-  navigate('home');
-}
+function adminLogout(){ isAdmin = false; refreshAdminUI(); showToast('Вы вышли из админки'); navigate('home'); }
 
-function renderProfile(){
-  const user = getCurrentUser();
-  if(!user){ navigate('home'); return; }
-  document.getElementById('profileAvatarLarge').textContent = (user.name || user.email).charAt(0).toUpperCase();
-  document.getElementById('profileDisplayName').textContent = user.name || 'Пользователь';
-  document.getElementById('profileDisplayEmail').textContent = user.email;
-  document.getElementById('profileDisplayPhone').textContent = user.phone || '—';
-  document.getElementById('profileDisplayDate').textContent = new Date(user.createdAt).toLocaleDateString('ru-RU');
+// ============ PROFILE ============
+async function renderProfile(){
+  if(!currentUser){ navigate('home'); return; }
+  document.getElementById('profileAvatarLarge').textContent = (currentUser.name || currentUser.email).charAt(0).toUpperCase();
+  document.getElementById('profileDisplayName').textContent = currentUser.name || 'Пользователь';
+  document.getElementById('profileDisplayEmail').textContent = currentUser.email;
+  document.getElementById('profileDisplayPhone').textContent = currentUser.phone || '—';
+  document.getElementById('profileDisplayDate').textContent = new Date(currentUser.created_at).toLocaleDateString('ru-RU');
   
   const ordersList = document.getElementById('profileOrdersList');
-  const userOrders = db.orders.filter(o=>o.userId===user.id);
+  const orders = await loadOrders();
+  const userOrders = orders.filter(o=>o.user_id===currentUser.id);
   if(!userOrders.length){
     ordersList.innerHTML = emptyBlock('У вас пока нет заказов','Оформите первый заказ в каталоге','📦');
     return;
   }
   ordersList.innerHTML = userOrders.map(o=>{
-    const d=new Date(o.date);
+    const d=new Date(o.created_at);
     const dateStr=d.toLocaleDateString('ru-RU')+' '+d.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});
     let details='';
     if(o.type==='cart'){
-      details=`<b>Товары:</b> ${o.items.map(i=>esc(i.name)).join(', ')}<br><b>Адрес:</b> ${esc(o.address||'—')}<br><b>Доставка:</b> ${esc(o.deliveryDate||'—')} ${esc(o.deliveryTime||'')}${o.comment?`<br><b>Коммент:</b> ${esc(o.comment)}`:''}`;
+      details=`<b>Товары:</b> ${o.items.map(i=>esc(i.name)).join(', ')}<br><b>Адрес:</b> ${esc(o.address||'—')}`;
     } else {
-      details=`<b>Повод:</b> ${esc(o.occasion||'—')}<br><b>Бюджет:</b> ${esc(o.budget||'—')}<br><b>Дата:</b> ${esc(o.deliveryDate||'—')}${o.wishes?`<br><b>Пожелания:</b> ${esc(o.wishes)}`:''}`;
+      details=`<b>Повод:</b> ${esc(o.occasion||'—')}<br><b>Пожелания:</b> ${esc(o.wishes||'—')}`;
     }
     const statusColor = o.status==='new'?'#b45309':o.status==='progress'?'#1e40af':'#047857';
     const statusBg = o.status==='new'?'#fffbeb':o.status==='progress'?'#eff6ff':'#ecfdf5';
@@ -1552,14 +1811,13 @@ function renderProfile(){
   }).join('');
 }
 
+// ============ HELPERS ============
 function val(id){ return document.getElementById(id).value.trim(); }
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function escAttr(s){ return String(s==null?'':s).replace(/'/g,"\\'").replace(/"/g,'&quot;'); }
 function showToast(msg,type=''){ const t=document.getElementById('toast'); t.textContent=msg; t.className='toast show '+type; clearTimeout(window.toastTimer); window.toastTimer=setTimeout(()=>t.classList.remove('show'),2500); }
 document.addEventListener('keydown',e=>{ if(e.key==='Escape'){ closeCart(); closeCheckout(); closeReviewModal(); closeAdminLogin(); closeProductForm(); closeCategoryForm(); closeThanks(); closeAuthModal(); closeMenu(); } });
 window.addEventListener('scroll',()=>{ const h=document.querySelector('.header'); h.style.boxShadow=window.scrollY>10?'0 2px 20px rgba(0,0,0,.05)':'none'; });
-
-renderHomeCategories(); renderHomeOccasions(); renderHomeProducts(); renderFilterTags(); renderCatalog(); renderReviews(); fillCustomOccasions(); updateBadges(); refreshAdminUI();
 </script>
 
 </body>
