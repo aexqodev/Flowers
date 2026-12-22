@@ -328,7 +328,7 @@ img { max-width:100%; }
 .status-select.st-done { color:#047857; border-color:#6ee7b7; background:#ecfdf5; }
 .order-detail { font-size:13px; color:var(--text-muted); margin-top:4px; line-height:1.5; }
 .order-detail b { color:var(--text); font-weight:600; }
-.admin-stats { display:grid; grid-template-columns:repeat(4,1fr); gap:16px; margin-bottom:24px; }
+.admin-stats { display:grid; grid-template-columns:repeat(5,1fr); gap:16px; margin-bottom:24px; }
 .admin-stat { background:var(--cream-light); border:1px solid var(--border); border-radius:14px; padding:20px; }
 .admin-stat .num { font-size:32px; font-weight:800; color:var(--brand-dark); }
 .admin-stat .lbl { font-size:13px; color:var(--text-muted); }
@@ -1173,24 +1173,28 @@ function submitLogin(e){
 }
 function adminLogout(){ sessionStorage.removeItem('klumba_admin'); refreshAdminUI(); showToast('Вы вышли из админки'); navigate('home'); }
 
-function handleFileSelect(e, prefix){
+async function handleFileSelect(e, prefix){
   const file = e.target.files[0];
   if(!file) return;
   if(!file.type.startsWith('image/')){ showToast('Можно загружать только изображения','error'); return; }
   if(file.size > 2*1024*1024){ showToast('Файл слишком большой (макс. 2 МБ)','error'); return; }
   const reader = new FileReader();
-  reader.onload = (ev) => {
+  reader.onload = async (ev) => {
     formImages[prefix] = ev.target.result;
     setFilePreview(prefix, ev.target.result);
-    const folder = prefix==='pf' ? 'products' : 'categories';
-    const name = `${folder}/${Date.now()}_${Math.random().toString(36).slice(2)}.${file.name.split('.').pop()}`;
-    sb.storage.from('media').upload(name, file).then(({error})=>{
-      if(error) return;
+    try {
+      const folder = prefix==='pf' ? 'products' : 'categories';
+      const name = `${folder}/${Date.now()}_${Math.random().toString(36).slice(2)}.${file.name.split('.').pop()}`;
+      const { error } = await sb.storage.from('media').upload(name, file);
+      if(error) throw error;
       const { data:{ publicUrl } } = sb.storage.from('media').getPublicUrl(name);
       formImages[prefix] = publicUrl;
       setFilePreview(prefix, publicUrl);
       showToast('Фото в облаке','success');
-    }).catch(()=>{});
+    } catch(err){
+      console.error('Storage upload:', err);
+      showToast('Фото сохранено локально','error');
+    }
   };
   reader.readAsDataURL(file);
 }
@@ -1207,6 +1211,126 @@ function resetFileUpload(prefix){
   if(input) input.value = '';
 }
 
+/* ============ SUPABASE SYNC (исправлено) ============ */
+async function pullFromSupabase(){
+  try {
+    const [c,p,o,r] = await Promise.all([
+      sb.from('categories').select('*').order('created_at',{ascending:false}),
+      sb.from('products').select('*').order('created_at',{ascending:false}),
+      sb.from('orders').select('*').order('created_at',{ascending:false}),
+      sb.from('reviews').select('*').order('created_at',{ascending:false})
+    ]);
+    if(c.error) console.log('categories err:', c.error.message);
+    if(p.error) console.log('products err:', p.error.message);
+    if(o.error) console.log('orders err:', o.error.message);
+    if(r.error) console.log('reviews err:', r.error.message);
+    if(c.data && c.data.length) db.categories = c.data.map(x=>({name:x.name, img:x.img}));
+    if(p.data && p.data.length) db.products = p.data.map(x=>({id:x.id,_sbId:x.id,name:x.name,desc:x.desc,price:x.price,category:x.category,occasion:x.occasion,img:x.img}));
+    if(o.data && o.data.length) db.orders = o.data.map(x=>({id:x.id,_sbId:x.id,userId:x.user_id,type:x.type,date:x.created_at,name:x.name,phone:x.phone,address:x.address,deliveryDate:x.delivery_date,deliveryTime:x.delivery_time,occasion:x.occasion,budget:x.budget,wishes:x.wishes,comment:x.comment,items:x.items,total:x.total,status:x.status,photoRequested:x.photo_requested,photoUrl:x.photo_url}));
+    if(r.data && r.data.length) db.reviews = r.data.map(x=>({name:x.name,date:new Date(x.created_at).toLocaleDateString('ru-RU'),rating:x.rating,text:x.text,source:x.source,userId:x.user_id}));
+    saveDB();
+    console.log('Supabase pulled. products:', db.products.length, 'orders:', db.orders.length);
+  } catch(e){ console.error('pullFromSupabase:', e); }
+}
+
+async function syncProductsToSb(){
+  try {
+    const { data: existing } = await sb.from('products').select('id');
+    const existingIds = new Set((existing||[]).map(x=>x.id));
+    const localIds = new Set(db.products.map(p=>p._sbId).filter(Boolean));
+    for(const id of existingIds){
+      if(!localIds.has(id)){
+        await sb.from('products').delete().eq('id', id);
+      }
+    }
+    for(const p of db.products){
+      const payload = { name:p.name, desc:p.desc, price:p.price, category:p.category, occasion:p.occasion, img:p.img };
+      if(p._sbId){
+        await sb.from('products').update(payload).eq('id', p._sbId);
+      } else {
+        const { data } = await sb.from('products').insert(payload).select();
+        if(data && data[0]) p._sbId = data[0].id;
+      }
+    }
+    saveDB();
+  } catch(e){ console.error('syncProductsToSb:', e); }
+}
+
+async function syncCategoriesToSb(){
+  try {
+    const { data: existing } = await sb.from('categories').select('name');
+    const existingNames = new Set((existing||[]).map(x=>x.name));
+    const localNames = new Set(db.categories.map(c=>c.name));
+    for(const name of existingNames){
+      if(!localNames.has(name)){
+        await sb.from('categories').delete().eq('name', name);
+      }
+    }
+    for(const c of db.categories){
+      await sb.from('categories').upsert({ name:c.name, img:c.img }, { onConflict:'name' });
+    }
+  } catch(e){ console.error('syncCategoriesToSb:', e); }
+}
+
+async function syncOrdersToSb(){
+  try {
+    const { data: existing } = await sb.from('orders').select('id');
+    const existingIds = new Set((existing||[]).map(x=>x.id));
+    const localIds = new Set(db.orders.map(o=>o._sbId).filter(Boolean));
+    for(const id of existingIds){
+      if(!localIds.has(id)){
+        await sb.from('orders').delete().eq('id', id);
+      }
+    }
+    for(const o of db.orders){
+      const payload = { user_id:o.userId, type:o.type, name:o.name, phone:o.phone, address:o.address, delivery_date:o.deliveryDate, delivery_time:o.deliveryTime, occasion:o.occasion, budget:o.budget, wishes:o.wishes, comment:o.comment, items:o.items, total:o.total, status:o.status, photo_requested:o.photoRequested, photo_url:o.photoUrl };
+      if(o._sbId){
+        await sb.from('orders').update(payload).eq('id', o._sbId);
+      } else {
+        const { data } = await sb.from('orders').insert(payload).select();
+        if(data && data[0]) o._sbId = data[0].id;
+      }
+    }
+    saveDB();
+  } catch(e){ console.error('syncOrdersToSb:', e); }
+}
+
+async function syncReviewsToSb(){
+  try {
+    const { data: existing } = await sb.from('reviews').select('id');
+    const existingIds = new Set((existing||[]).map(x=>x.id));
+    const localIds = new Set(db.reviews.map(r=>r._sbId).filter(Boolean));
+    for(const id of existingIds){
+      if(!localIds.has(id)){
+        await sb.from('reviews').delete().eq('id', id);
+      }
+    }
+    for(const r of db.reviews){
+      const payload = { user_id:r.userId, name:r.name, rating:r.rating, text:r.text, source:r.source };
+      if(r._sbId){
+        await sb.from('reviews').update(payload).eq('id', r._sbId);
+      } else {
+        const { data } = await sb.from('reviews').insert(payload).select();
+        if(data && data[0]) r._sbId = data[0].id;
+      }
+    }
+    saveDB();
+  } catch(e){ console.error('syncReviewsToSb:', e); }
+}
+
+async function syncListsToSb(){
+  if(!currentUser) return;
+  try {
+    await sb.from('user_lists').delete().eq('user_id', currentUser.id);
+    const rows = [
+      ...(currentUser.cart||[]).map(id=>({ user_id:currentUser.id, type:'cart', product_id:id })),
+      ...(currentUser.favorites||[]).map(id=>({ user_id:currentUser.id, type:'favorites', product_id:id }))
+    ];
+    if(rows.length) await sb.from('user_lists').insert(rows);
+  } catch(e){ console.error('syncListsToSb:', e); }
+}
+
+/* ============ RENDER ============ */
 function renderHomeCategories(){
   const el=document.getElementById('homeCategories');
   if(!db.categories.length){ el.innerHTML = emptyBlock('Категории скоро появятся','Админ ещё не добавил категории.','🌷'); return; }
@@ -1429,7 +1553,7 @@ function submitCheckout(e){
   if(!user || !user.cart || !user.cart.length) return;
   const dateStr = val('ckDate');
   if(!validateDate(dateStr)){
-    showToast('Неверная дата доставки','error');
+    showToast('Дата должна быть сегодня или в пределах года','error');
     return;
   }
   const cartProducts = user.cart.map(id=>db.products.find(p=>p.id===id)).filter(Boolean);
@@ -1441,7 +1565,8 @@ function submitCheckout(e){
   const userIdx = db.users.findIndex(u=>u.id===user.id);
   db.users[userIdx] = user;
   saveDB();
-  sb.from('orders').insert({user_id:order.userId,type:'cart',name:order.name,phone:order.phone,address:order.address,delivery_date:order.deliveryDate,delivery_time:order.deliveryTime,comment:order.comment,photo_requested:photoRequested,photo_url:null,items:order.items,total:order.total,status:'new'}).then(()=>{}).catch(()=>{});
+  syncOrdersToSb();
+  syncListsToSb();
   closeCheckout(); 
   updateBadges(); 
   renderHomeProducts(); 
@@ -1456,14 +1581,14 @@ function submitCustomOrder(e){
   e.preventDefault();
   const dateStr = val('coDate');
   if(dateStr && !validateDate(dateStr)){
-    showToast('Неверная дата доставки','error');
+    showToast('Дата должна быть сегодня или в пределах года','error');
     return;
   }
   const user = getCurrentUser();
   const order={ id:Date.now(), userId:user?user.id:null, type:'custom', date:new Date().toISOString(), name:val('coName'), phone:val('coPhone'), occasion:val('coOccasion'), budget:val('coBudget'), deliveryDate:dateStr, wishes:val('coWishes'), status:'new' };
   db.orders.unshift(order);
   saveDB(); e.target.reset();
-  sb.from('orders').insert({user_id:order.userId,type:'custom',name:order.name,phone:order.phone,occasion:order.occasion,budget:order.budget,delivery_date:order.deliveryDate,wishes:order.wishes,status:'new'}).then(()=>{}).catch(()=>{});
+  syncOrdersToSb();
   if(isAdmin()) renderAdmin();
   openThanks();
 }
@@ -1494,10 +1619,11 @@ function submitReview(e){
   const rev={ name:val('reviewName'), date:`${t.getDate()} ${m[t.getMonth()]} ${t.getFullYear()}`, rating:+val('reviewRating'), text:val('reviewText'), source:'site', userId:user.id };
   db.reviews.unshift(rev);
   saveDB(); renderReviews(); closeReviewModal(); e.target.reset();
-  sb.from('reviews').insert({user_id:user.id,name:rev.name,rating:rev.rating,text:rev.text,source:'site'}).then(()=>{}).catch(()=>{});
+  syncReviewsToSb();
   showToast('Спасибо за ваш отзыв!','success');
 }
 
+/* ============ ADMIN ============ */
 function switchAdminTab(tab){
   document.querySelectorAll('.admin-tab').forEach(t=>t.classList.toggle('active',t.dataset.tab===tab));
   document.querySelectorAll('.admin-panel').forEach(p=>p.classList.remove('active'));
@@ -1526,12 +1652,12 @@ function renderAdminOrders(){
   const progC=db.orders.filter(o=>o.status==='progress').length;
   const transitC=db.orders.filter(o=>o.status==='transit').length;
   const doneC=db.orders.filter(o=>o.status==='done').length;
-  stats.innerHTML=`<div class="admin-stat"><div class="num">${db.orders.length}</div><div class="lbl">Всего заказов</div></div><div class="admin-stat"><div class="num" style="color:var(--warning)">${newC}</div><div class="lbl">Новых</div></div><div class="admin-stat"><div class="num" style="color:var(--info)">${progC}</div><div class="lbl">В работе</div></div><div class="admin-stat"><div class="num" style="color:var(--transit)">${transitC}</div><div class="lbl">Едут</div></div><div class="admin-stat"><div class="num" style="color:var(--success)">${doneC}</div><div class="lbl">Выполнено</div></div>`;
+  stats.innerHTML=`<div class="admin-stat"><div class="num">${db.orders.length}</div><div class="lbl">Всего</div></div><div class="admin-stat"><div class="num" style="color:var(--warning)">${newC}</div><div class="lbl">Новых</div></div><div class="admin-stat"><div class="num" style="color:var(--info)">${progC}</div><div class="lbl">В работе</div></div><div class="admin-stat"><div class="num" style="color:var(--transit)">${transitC}</div><div class="lbl">Едут</div></div><div class="admin-stat"><div class="num" style="color:var(--success)">${doneC}</div><div class="lbl">Выполнено</div></div>`;
   if(!db.orders.length){ el.innerHTML=emptyBlock('Заказов пока нет','Заказы из корзины и заявок на букет появятся здесь.','📦'); return; }
-  el.innerHTML=`<div class="table-wrap"><table class="admin-table"><thead><tr><th>Дата</th><th>Тип</th><th>Клиент</th><th>Детали</th><th>Сумма</th><th>Статус</th><th>Фото</th><th>Действия</th></tr></thead><tbody>${db.orders.map(o=>{ const d=new Date(o.date); const dateStr=d.toLocaleDateString('ru-RU')+' '+d.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}); let details=''; if(o.type==='cart'){ details=`<b>Адрес:</b> ${esc(o.address||'—')}<br><b>Доставка:</b> ${esc(o.deliveryDate||'—')} ${esc(o.deliveryTime||'')}<br><b>Товары:</b> ${(o.items||[]).map(i=>esc(i.name)).join(', ')}${o.comment?`<br><b>Коммент:</b> ${esc(o.comment)}`:''}${o.photoRequested?'<br><b>📷 Фото запрошено</b>':''}`; } else { details=`<b>Повод:</b> ${esc(o.occasion||'—')}<br><b>Бюджет:</b> ${esc(o.budget||'—')}<br><b>Дата:</b> ${esc(o.deliveryDate||'—')}${o.wishes?`<br><b>Пожелания:</b> ${esc(o.wishes)}`:''}`; } return `<tr><td style="white-space:nowrap">${dateStr}</td><td><span class="status-pill" style="background:${o.type==='cart'?'#dbeafe':'#e0e7ff'};color:${o.type==='cart'?'#1e40af':'#3730a3'}">${o.type==='cart'?'Корзина':'Заявка'}</span></td><td><b>${esc(o.name)}</b><div class="order-detail">${esc(o.phone)}</div></td><td class="order-detail" style="max-width:320px">${details}</td><td style="white-space:nowrap">${o.type==='cart'?(o.total||0).toLocaleString()+' ₽':'—'}</td><td><select class="status-select st-${o.status}" onchange="setOrderStatus(${o.id},this.value)">${Object.keys(ORDER_STATUSES).map(s=>`<option value="${s}" ${o.status===s?'selected':''}>${ORDER_STATUSES[s]}</option>`).join('')}</select></td><td>${o.photoUrl?`<img src="${escAttr(o.photoUrl)}" style="width:50px;height:50px;border-radius:8px;object-fit:cover;cursor:pointer" onclick="window.open('${escAttr(o.photoUrl)}')">`:(o.photoRequested?'<span style="color:var(--warning);font-size:12px">Запрошено</span>':'<span style="color:var(--text-muted);font-size:12px">—</span>')}</td><td><button class="admin-del" onclick="deleteOrder(${o.id})" title="Удалить"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button></td></tr>`; }).join('')}</tbody></table></div>`;
+  el.innerHTML=`<div class="table-wrap"><table class="admin-table"><thead><tr><th>Дата</th><th>Тип</th><th>Клиент</th><th>Детали</th><th>Сумма</th><th>Статус</th><th>Действия</th></tr></thead><tbody>${db.orders.map(o=>{ const d=new Date(o.date); const dateStr=d.toLocaleDateString('ru-RU')+' '+d.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}); let details=''; if(o.type==='cart'){ details=`<b>Адрес:</b> ${esc(o.address||'—')}<br><b>Доставка:</b> ${esc(o.deliveryDate||'—')} ${esc(o.deliveryTime||'')}<br><b>Товары:</b> ${(o.items||[]).map(i=>esc(i.name)).join(', ')}${o.comment?`<br><b>Коммент:</b> ${esc(o.comment)}`:''}${o.photoRequested?'<br><b>📷 Фото запрошено</b>':''}`; } else { details=`<b>Повод:</b> ${esc(o.occasion||'—')}<br><b>Бюджет:</b> ${esc(o.budget||'—')}<br><b>Дата:</b> ${esc(o.deliveryDate||'—')}${o.wishes?`<br><b>Пожелания:</b> ${esc(o.wishes)}`:''}`; } return `<tr><td style="white-space:nowrap">${dateStr}</td><td><span class="status-pill" style="background:${o.type==='cart'?'#dbeafe':'#e0e7ff'};color:${o.type==='cart'?'#1e40af':'#3730a3'}">${o.type==='cart'?'Корзина':'Заявка'}</span></td><td><b>${esc(o.name)}</b><div class="order-detail">${esc(o.phone)}</div></td><td class="order-detail" style="max-width:320px">${details}</td><td style="white-space:nowrap">${o.type==='cart'?(o.total||0).toLocaleString()+' ₽':'—'}</td><td><select class="status-select st-${o.status}" onchange="setOrderStatus(${o.id},this.value)">${Object.keys(ORDER_STATUSES).map(s=>`<option value="${s}" ${o.status===s?'selected':''}>${ORDER_STATUSES[s]}</option>`).join('')}</select></td><td><button class="admin-del" onclick="deleteOrder(${o.id})" title="Удалить"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button></td></tr>`; }).join('')}</tbody></table></div>`;
 }
-function setOrderStatus(id,v){ const o=db.orders.find(x=>x.id===id); if(o){ o.status=v; saveDB(); renderAdmin(); showToast('Статус: '+ORDER_STATUSES[v]); if(o._sbId) sb.from('orders').update({status:v}).eq('id',o._sbId).then(()=>{}).catch(()=>{}); } }
-function deleteOrder(id){ if(!confirm('Удалить заказ?'))return; db.orders=db.orders.filter(o=>o.id!==id); saveDB(); renderAdmin(); showToast('Заказ удалён'); }
+function setOrderStatus(id,v){ const o=db.orders.find(x=>x.id===id); if(o){ o.status=v; saveDB(); renderAdmin(); showToast('Статус: '+ORDER_STATUSES[v]); syncOrdersToSb(); } }
+function deleteOrder(id){ if(!confirm('Удалить заказ?'))return; db.orders=db.orders.filter(o=>o.id!==id); saveDB(); renderAdmin(); showToast('Заказ удалён'); syncOrdersToSb(); }
 
 function fillFormSelects(){
   const cat=document.getElementById('pfCategory');
@@ -1569,7 +1695,7 @@ function saveProduct(e){
   const id=document.getElementById('pfId').value;
   const data={ name:val('pfName'), desc:val('pfDesc'), price:+val('pfPrice')||0, category:val('pfCategory'), occasion:val('pfOccasion'), img:formImages.pf };
   if(id){ const p=db.products.find(x=>x.id===+id); Object.assign(p,data); showToast('Букет обновлён','success'); }
-  else { const np={ id:Date.now(), ...data }; db.products.push(np); showToast('Букет добавлен','success'); }
+  else { const np={ id:Date.now(), ...data }; db.products.unshift(np); showToast('Букет добавлен','success'); }
   saveDB(); closeProductForm(); renderAdmin(); renderHomeProducts(); renderHomeCategories(); renderCatalog();
   if(document.getElementById('view-favorites').classList.contains('active')) renderFavorites();
   syncProductsToSb();
@@ -1600,6 +1726,7 @@ function deleteCategory(name){
   saveDB(); renderAdmin(); renderHomeCategories(); renderFilterTags(); renderCatalog(); renderHomeProducts();
   showToast('Категория удалена');
   syncCategoriesToSb();
+  syncProductsToSb();
 }
 
 /* ============ AUTH ============ */
@@ -1700,52 +1827,6 @@ function renderProfile(){
       </div>
     </div>`;
   }).join('');
-}
-
-/* ============ SUPABASE SYNC ============ */
-async function pullFromSupabase(){
-  try {
-    const [c,p,o,r] = await Promise.all([
-      sb.from('categories').select('*').order('created_at',{ascending:false}),
-      sb.from('products').select('*').order('created_at',{ascending:false}),
-      sb.from('orders').select('*').order('created_at',{ascending:false}),
-      sb.from('reviews').select('*').order('created_at',{ascending:false})
-    ]);
-    if(c.data && c.data.length) db.categories = c.data.map(x=>({name:x.name,img:x.img}));
-    if(p.data && p.data.length) db.products = p.data.map(x=>({id:x.id,_sbId:x.id,name:x.name,desc:x.desc,price:x.price,category:x.category,occasion:x.occasion,img:x.img}));
-    if(o.data && o.data.length) db.orders = o.data.map(x=>({id:x.id,_sbId:x.id,userId:x.user_id,type:x.type,date:x.created_at,name:x.name,phone:x.phone,address:x.address,deliveryDate:x.delivery_date,deliveryTime:x.delivery_time,occasion:x.occasion,budget:x.budget,wishes:x.wishes,comment:x.comment,items:x.items,total:x.total,status:x.status,photoRequested:x.photo_requested,photoUrl:x.photo_url}));
-    if(r.data && r.data.length) db.reviews = r.data.map(x=>({name:x.name,date:new Date(x.created_at).toLocaleDateString('ru-RU'),rating:x.rating,text:x.text,source:x.source,userId:x.user_id}));
-    saveDB();
-  } catch(e){ console.log('Supabase pull skipped:', e.message); }
-}
-
-function syncProductsToSb(){
-  db.products.forEach(p=>{
-    if(!p._sbId){
-      sb.from('products').insert({name:p.name,desc:p.desc,price:p.price,category:p.category,occasion:p.occasion,img:p.img}).then(({data})=>{
-        if(data&&data[0]) p._sbId=data[0].id;
-      }).catch(()=>{});
-    } else {
-      sb.from('products').update({name:p.name,desc:p.desc,price:p.price,category:p.category,occasion:p.occasion,img:p.img}).eq('id',p._sbId).catch(()=>{});
-    }
-  });
-}
-
-function syncCategoriesToSb(){
-  db.categories.forEach(c=>{
-    sb.from('categories').upsert({name:c.name,img:c.img},{onConflict:'name'}).catch(()=>{});
-  });
-}
-
-function syncListsToSb(){
-  if(!currentUser) return;
-  const rows = [
-    ...(currentUser.cart||[]).map(id=>({user_id:currentUser.id,type:'cart',product_id:id})),
-    ...(currentUser.favorites||[]).map(id=>({user_id:currentUser.id,type:'favorites',product_id:id}))
-  ];
-  if(rows.length) sb.from('user_lists').delete().eq('user_id',currentUser.id).then(()=>{
-    sb.from('user_lists').insert(rows).catch(()=>{});
-  }).catch(()=>{});
 }
 
 function val(id){ return document.getElementById(id).value.trim(); }
