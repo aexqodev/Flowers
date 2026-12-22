@@ -14,10 +14,11 @@
 * { margin: 0; padding: 0; box-sizing: border-box; }
 :root {
   --brand-dark:#2d4a3e; --brand-medium:#3d5a4f; --brand-light:#4a6b5c;
+  --accent:#a8c256; --accent-light:#d4e09b;
   --cream:#f7f5f2; --cream-light:#faf8f5; --cream-dark:#edeae5;
   --text:#1a1a1a; --text-muted:#6b7280; --white:#fff; --border:#e5e7eb;
   --danger:#ef4444; --success:#10b981; --warning:#f59e0b; --info:#2563eb;
-  --vk:#0077ff;
+  --transit:#0ea5e9;
 }
 html { scroll-behavior: smooth; overflow-x: hidden; }
 body { font-family:'Inter',system-ui,-apple-system,sans-serif; background:var(--cream); color:var(--text); line-height:1.5; -webkit-font-smoothing:antialiased; overflow-x: hidden; }
@@ -67,13 +68,14 @@ img { max-width:100%; }
 .mobile-menu a:last-child, .mobile-menu button.mm-link:last-child { border-bottom:none; }
 .mobile-menu .mm-admin { color:var(--warning); font-weight:700; }
 .mobile-menu .mm-profile { color:var(--brand-dark); font-weight:700; }
+.menu-backdrop { position:fixed; inset:0; top:72px; background:rgba(0,0,0,.35); z-index:98; opacity:0; pointer-events:none; transition:opacity .25s; }
+.menu-backdrop.show { opacity:1; pointer-events:auto; }
 
 .view { display:none; }
 .view.active { display:block; }
 
 .hero { position:relative; background:var(--brand-dark); color:var(--white); overflow:hidden; min-height:560px; display:flex; align-items:center; }
-.hero-bg { position:absolute; inset:0; background:linear-gradient(90deg,rgba(45,74,62,.95) 0%,rgba(45,74,62,.75) 35%,rgba(45,74,62,.45) 65%,rgba(45,74,62,.15) 100%),url('BG1.png') center/cover no-repeat; }
-.hero-bg::before { content:''; position:absolute; inset:0; background:radial-gradient(circle at 85% 30%,rgba(255,200,210,.18) 0%,transparent 40%); }
+.hero-bg { position:absolute; inset:0; background:url('BG1.png') center/cover no-repeat; }
 .hero-content { position:relative; z-index:2; padding:80px 0; display:grid; grid-template-columns:1fr 1fr; gap:60px; align-items:center; }
 .hero-badge { display:inline-block; padding:6px 14px; background:rgba(255,255,255,.15); backdrop-filter:blur(10px); border-radius:999px; font-size:12px; margin-bottom:24px; border:1px solid rgba(255,255,255,.2); }
 .hero-title { font-size:56px; font-weight:800; line-height:1.1; margin-bottom:20px; letter-spacing:-1px; }
@@ -112,8 +114,8 @@ img { max-width:100%; }
 .occasions-section { background:var(--white); border-top:1px solid var(--border); border-bottom:1px solid var(--border); }
 .occasions-grid { display:flex; flex-wrap:wrap; gap:12px; }
 .occasion-btn { display:inline-flex; align-items:center; gap:8px; padding:12px 20px; background:var(--white); border:1px solid var(--border); border-radius:999px; font-size:14px; font-weight:500; cursor:pointer; transition:all .2s; color:var(--text); }
-.occasion-btn:hover { border-color:var(--brand-dark); background:var(--cream-light); transform:translateY(-2px); }
-.occasion-icon { width:28px; height:28px; border-radius:50%; background:var(--brand-dark); color:var(--white); display:flex; align-items:center; justify-content:center; font-size:12px; flex-shrink:0; }
+.occasion-btn:hover { border-color:var(--accent); background:var(--cream-light); transform:translateY(-2px); }
+.occasion-icon { width:28px; height:28px; border-radius:50%; background:var(--accent); color:var(--white); display:flex; align-items:center; justify-content:center; font-size:12px; flex-shrink:0; }
 
 .price-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:20px; }
 .price-card { background:var(--white); border:1px solid var(--border); border-radius:16px; padding:24px; cursor:pointer; transition:all .2s; }
@@ -253,6 +255,9 @@ img { max-width:100%; }
 .checkout-submit { width:100%; padding:16px; background:var(--brand-dark); color:var(--white); border:none; border-radius:12px; font-size:15px; font-weight:600; cursor:pointer; transition:all .2s; margin-top:8px; }
 .checkout-submit:hover { background:var(--brand-medium); }
 .checkout-note { font-size:12px; color:var(--text-muted); margin-top:12px; text-align:center; }
+.checkbox-group { display:flex; align-items:flex-start; gap:10px; margin-top:8px; }
+.checkbox-group input[type=checkbox] { width:18px; height:18px; margin-top:2px; accent-color:var(--brand-dark); }
+.checkbox-group label { font-size:14px; color:var(--text); cursor:pointer; }
 
 .login-modal { max-width:400px; }
 .login-error { background:#fef2f2; color:var(--danger); border:1px solid #fecaca; padding:10px 14px; border-radius:10px; font-size:13px; margin-bottom:16px; display:none; }
@@ -260,10 +265,6 @@ img { max-width:100%; }
 .auth-tabs { display:flex; gap:8px; margin-bottom:24px; border-bottom:1px solid var(--border); }
 .auth-tab { flex:1; padding:12px; background:none; border:none; border-bottom:2px solid transparent; font-size:14px; font-weight:600; color:var(--text-muted); cursor:pointer; transition:all .2s; }
 .auth-tab.active { color:var(--brand-dark); border-bottom-color:var(--brand-dark); }
-.auth-divider { text-align:center; margin:16px 0; color:var(--text-muted); font-size:13px; position:relative; }
-.auth-divider::before,.auth-divider::after { content:''; position:absolute; top:50%; width:40%; height:1px; background:var(--border); }
-.auth-divider::before { left:0; }
-.auth-divider::after { right:0; }
 
 .thanks-modal { max-width:440px; text-align:center; }
 .thanks-icon { width:72px; height:72px; border-radius:50%; background:#dcfce7; color:var(--success); display:flex; align-items:center; justify-content:center; margin:0 auto 20px; }
@@ -319,6 +320,7 @@ img { max-width:100%; }
 .status-select { padding:8px 10px; border:1px solid var(--border); border-radius:8px; font-size:13px; font-family:inherit; cursor:pointer; background:var(--white); }
 .status-select.st-new { color:#b45309; border-color:#fcd34d; background:#fffbeb; }
 .status-select.st-progress { color:#1e40af; border-color:#93c5fd; background:#eff6ff; }
+.status-select.st-transit { color:#0369a1; border-color:#7dd3fc; background:#e0f2fe; }
 .status-select.st-done { color:#047857; border-color:#6ee7b7; background:#ecfdf5; }
 .order-detail { font-size:13px; color:var(--text-muted); margin-top:4px; line-height:1.5; }
 .order-detail b { color:var(--text); font-weight:600; }
@@ -345,6 +347,17 @@ img { max-width:100%; }
 .order-card-body b { color:var(--text); font-weight:600; }
 .order-card-foot { display:flex; justify-content:space-between; align-items:center; margin-top:12px; padding-top:12px; border-top:1px solid var(--border); font-size:13px; flex-wrap:wrap; gap:8px; }
 .order-card-foot .sum { font-weight:700; color:var(--brand-dark); }
+.order-photo { margin-top:12px; border-radius:10px; overflow:hidden; border:1px solid var(--border); }
+.order-photo img { width:100%; max-height:200px; object-fit:cover; display:block; }
+
+.delivery-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:24px; margin-top:32px; }
+.delivery-card { background:var(--white); border:1px solid var(--border); border-radius:16px; padding:28px; }
+.delivery-card h3 { font-size:18px; font-weight:700; margin-bottom:16px; color:var(--brand-dark); }
+.delivery-card ul { list-style:none; }
+.delivery-card li { padding:10px 0; border-bottom:1px solid var(--cream); font-size:14px; line-height:1.6; }
+.delivery-card li:last-child { border-bottom:none; }
+.delivery-card li b { color:var(--text); }
+.delivery-price { display:inline-block; padding:4px 12px; background:var(--accent-light); color:var(--brand-dark); border-radius:999px; font-weight:700; font-size:13px; margin-left:8px; }
 
 .toast { position:fixed; bottom:24px; right:24px; background:var(--brand-dark); color:var(--white); padding:14px 20px; border-radius:12px; font-size:14px; font-weight:500; box-shadow:0 10px 30px rgba(0,0,0,.2); z-index:2000; transform:translateY(100px); opacity:0; transition:all .3s; max-width:320px; }
 .toast.show { transform:translateY(0); opacity:1; }
@@ -369,7 +382,7 @@ img { max-width:100%; }
 
 @media (max-width:1024px){
   .hero-content{grid-template-columns:1fr;padding:60px 0}.hero-title{font-size:42px}
-  .products-grid,.price-grid,.features-grid{grid-template-columns:repeat(2,1fr)}
+  .products-grid,.price-grid,.features-grid,.delivery-grid{grid-template-columns:repeat(2,1fr)}
   .reviews-grid{grid-template-columns:repeat(2,1fr)}.footer-grid{grid-template-columns:repeat(2,1fr)}
   .custom-grid{grid-template-columns:1fr}.about-grid{grid-template-columns:1fr}.page-header h1{font-size:32px}
   .admin-layout{grid-template-columns:1fr}
@@ -384,6 +397,7 @@ img { max-width:100%; }
   .container{padding:0 16px}
   .header-inner{height:64px;gap:10px}
   .mobile-menu{top:64px;height:calc(100vh - 64px)}
+  .menu-backdrop{top:64px}
   .nav{display:none}
   .burger{display:flex}
   .logo-divider,.logo-city{display:none}
@@ -412,8 +426,8 @@ img { max-width:100%; }
   .category-card-title{font-size:16px}
   .occasions-grid{gap:8px}
   .occasion-btn{padding:10px 14px;font-size:13px}
-  .price-grid{gap:12px}
-  .price-card{padding:18px;border-radius:14px}
+  .price-grid,.delivery-grid{gap:12px}
+  .price-card,.delivery-card{padding:18px;border-radius:14px}
   .price-title{font-size:15px}
   .products-grid{gap:12px}
   .product-info{padding:12px}
@@ -451,7 +465,7 @@ img { max-width:100%; }
   .footer-bottom{flex-direction:column;gap:8px;text-align:center;justify-content:center}
 }
 @media (max-width:420px){
-  .products-grid{grid-template-columns:1fr}
+  .products-grid,.delivery-grid{grid-template-columns:1fr}
   .hero-title{font-size:27px}
 }
 </style>
@@ -470,6 +484,7 @@ img { max-width:100%; }
       <button class="btn-catalog" onclick="navigate('catalog')">Каталог <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></button>
       <a class="nav-link" data-page="favorites" onclick="navigate('favorites')">Избранное</a>
       <a class="nav-link" data-page="reviews" onclick="navigate('reviews')">Отзывы</a>
+      <a class="nav-link" data-page="delivery" onclick="navigate('delivery')">Доставка</a>
       <a class="nav-link" data-page="custom" onclick="navigate('custom')">Букет на заказ</a>
     </nav>
     <div class="header-actions">
@@ -485,9 +500,9 @@ img { max-width:100%; }
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
         <span class="badge" id="cartBadge">0</span>
       </button>
-      <a href="tel:+79058986565" class="btn-phone">
+      <a href="tel:+79619309202" class="btn-phone">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
-        <span class="phone-text">+7 905 898-65-65</span>
+        <span class="phone-text">+7 961 930-92-02</span>
       </a>
       <button class="btn-login" id="btnLogin" onclick="openAuthModal()">Войти</button>
       <button class="btn-profile" id="btnProfile" style="display:none" onclick="navigate('profile')">
@@ -505,12 +520,14 @@ img { max-width:100%; }
   <a onclick="menuGo('catalog')">🌷 Каталог</a>
   <a onclick="menuGo('favorites')">♡ Избранное</a>
   <a onclick="menuGo('reviews')">💬 Отзывы</a>
+  <a onclick="menuGo('delivery')">🚚 Доставка</a>
   <a onclick="menuGo('custom')">✨ Букет на заказ</a>
   <a onclick="menuGo('profile')" id="mmProfile" style="display:none">👤 Профиль</a>
-  <a href="tel:+79058986565" onclick="closeMenu()">📞 +7 905 898-65-65</a>
+  <a href="tel:+79619309202" onclick="closeMenu()">📞 +7 961 930-92-02</a>
   <button class="mm-link" id="mmLoginBtn" onclick="closeMenu(); openAuthModal();">🔐 Войти</button>
   <button class="mm-link mm-admin" id="mmAdminBtn" style="display:none" onclick="menuGo('admin')">🛡️ Админка</button>
 </div>
+<div class="menu-backdrop" id="menuBackdrop" onclick="closeMenu()"></div>
 
 <div class="view active" id="view-home">
   <section class="hero">
@@ -564,7 +581,7 @@ img { max-width:100%; }
       <div class="features-grid">
         <div class="feature-card"><div class="feature-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l2.4 7.2h7.6l-6 4.8 2.4 7.2-6-4.8-6 4.8 2.4-7.2-6-4.8h7.6z"/></svg></div><h3 class="feature-title">Свежие цветы</h3><p class="feature-desc">Привозят поставки несколько раз в неделю — букеты собираем из свежего материала.</p></div>
         <div class="feature-card"><div class="feature-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg></div><h3 class="feature-title">С любовью к деталям</h3><p class="feature-desc">Каждый букет собирается флористом вручную, без штампов.</p></div>
-        <div class="feature-card"><div class="feature-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg></div><h3 class="feature-title">Доставка по Орску</h3><p class="feature-desc">Актуальные условия доставки уточняйте в сообщении.</p></div>
+        <div class="feature-card"><div class="feature-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg></div><h3 class="feature-title">Доставка по Орску</h3><p class="feature-desc">Быстрая доставка от 20 минут. Бесплатно по Советскому району при заказе от 5000 ₽.</p></div>
         <div class="feature-card"><div class="feature-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div><h3 class="feature-title">Гарантия свежести</h3><p class="feature-desc">Если что-то не так с букетом — свяжитесь с нами, решим.</p></div>
       </div>
     </div>
@@ -576,7 +593,7 @@ img { max-width:100%; }
       <div class="steps-grid">
         <div class="step"><div class="step-number">1</div><div class="step-content"><h3>Выберите букет</h3><p>Каталог, поиск или подбор по поводу. Если цены нет — уточним в сообщении.</p></div></div>
         <div class="step"><div class="step-number">2</div><div class="step-content"><h3>Оформите заказ</h3><p>Укажите контакт, адрес и время доставки. Можно отправить букет анонимно.</p></div></div>
-        <div class="step"><div class="step-number">3</div><div class="step-content"><h3>Получите букет</h3><p>Флорист соберёт и доставит вовремя. Фото букета перед доставкой — по договорённости.</p></div></div>
+        <div class="step"><div class="step-number">3</div><div class="step-content"><h3>Получите букет</h3><p>Флорист соберёт и доставит вовремя. Фото букета перед доставкой — по запросу.</p></div></div>
       </div>
     </div>
   </section>
@@ -639,6 +656,70 @@ img { max-width:100%; }
   <section class="section">
     <div class="container">
       <div class="reviews-grid" id="reviewsGrid"></div>
+    </div>
+  </section>
+</div>
+
+<div class="view" id="view-delivery">
+  <div class="page-header">
+    <div class="container page-header-content">
+      <div class="breadcrumb"><a onclick="navigate('home')">Главная</a><span>/</span><span>Доставка</span></div>
+      <h1>Доставка цветов в Орске</h1>
+      <p>Быстро, аккуратно и в срок. Доставляем по Орску и Оренбургской области.</p>
+    </div>
+  </div>
+  <section class="section">
+    <div class="container">
+      <div style="margin-bottom:40px">
+        <h2 style="font-size:24px;font-weight:800;margin-bottom:20px">Как заказать?</h2>
+        <ol style="padding-left:24px;font-size:15px;line-height:2;color:var(--text-muted)">
+          <li>Выбрать понравившийся букет в каталоге</li>
+          <li>Связаться с нами одним из способов:
+            <ul style="padding-left:20px;margin-top:8px">
+              <li>Позвонив по номеру <a href="tel:+79619309202" style="color:var(--brand-dark);font-weight:600">+7 (961) 930-92-02</a></li>
+              <li>Оформив заказ через корзину на сайте</li>
+              <li>Оставив заявку на обратный звонок</li>
+            </ul>
+          </li>
+          <li>Оплатить заказ</li>
+          <li>Букет будет собран и доставлен получателю к указанной дате и времени</li>
+        </ol>
+      </div>
+      <div class="delivery-grid">
+        <div class="delivery-card">
+          <h3>⚡ Скорость доставки</h3>
+          <ul>
+            <li><b>Быстрая доставка</b> — от 20 минут по Орску</li>
+            <li>Доставка в удобное для вас время</li>
+            <li>Время доставки от 40 минут до 2 часов в зависимости от сложности букета и расстояния</li>
+            <li>По факту доставки вы получите SMS</li>
+          </ul>
+        </div>
+        <div class="delivery-card">
+          <h3>💰 Стоимость доставки</h3>
+          <ul>
+            <li><b>По Орску</b> <span class="delivery-price">250 ₽</span></li>
+            <li><b>За пределы населённого пункта</b> <span class="delivery-price">+40 ₽/км</span></li>
+            <li><b>Бесплатно по Советскому району</b> при заказе от 5000 ₽</li>
+          </ul>
+        </div>
+        <div class="delivery-card">
+          <h3>🎁 Дополнения</h3>
+          <ul>
+            <li>Фото букета перед доставкой — по запросу клиента при оформлении заказа</li>
+            <li>Анонимная доставка — сообщите менеджеру, если хотите остаться инкогнито</li>
+            <li>Не знаете адрес получателя? Не проблема — мы узнаем за вас</li>
+          </ul>
+        </div>
+        <div class="delivery-card">
+          <h3>⚠️ Важно</h3>
+          <ul>
+            <li>При предварительном оформлении и оплате заказа на праздничные дни — возврат невозможен</li>
+            <li>В связи с высоким спросом цветок для каждого заказа предварительно резервируется и оплачивается поставщику</li>
+            <li>Доставка цветов по Орску и Оренбургской области</li>
+          </ul>
+        </div>
+      </div>
     </div>
   </section>
 </div>
@@ -774,6 +855,7 @@ img { max-width:100%; }
       </div>
       <div class="footer-col"><h4>Каталог</h4><ul id="footerCatalog"></ul></div>
       <div class="footer-col"><h4>Покупателям</h4><ul>
+        <li><a onclick="navigate('delivery')">Доставка и оплата</a></li>
         <li><a onclick="navigate('favorites')">Избранное</a></li>
         <li><a onclick="navigate('reviews')">Отзывы</a></li>
         <li><a onclick="showToast('FAQ')">Частые вопросы</a></li>
@@ -810,6 +892,10 @@ img { max-width:100%; }
         <div class="checkout-form-group"><label>Время доставки</label><select id="ckTime" required><option value="">Выберите время</option><option>09:00 – 12:00</option><option>12:00 – 15:00</option><option>15:00 – 18:00</option><option>18:00 – 21:00</option></select></div>
       </div>
       <div class="checkout-form-group"><label>Комментарий к заказу</label><textarea id="ckComment" placeholder="Пожелания к букету, получателю или доставке"></textarea></div>
+      <div class="checkbox-group">
+        <input type="checkbox" id="ckPhoto">
+        <label for="ckPhoto">Хочу получить фото букета перед доставкой (бесплатно)</label>
+      </div>
       <button type="submit" class="checkout-submit">Отправить заказ менеджеру</button>
       <p class="checkout-note">Нажимая кнопку, вы отправляете данные заказа менеджеру по электронной почте.</p>
     </form>
@@ -948,7 +1034,7 @@ const PRICE_RANGES = ['до 1500','1500-3000','3000-5000','от 5000'];
 const DB_KEY = 'klumba_db_v1';
 const DEFAULT_CATS = ['Авторские букеты','Цветочные композиции'];
 const DEFAULT_CAT_IMG = 'https://images.unsplash.com/photo-1490750967868-88aa4486c946?w=800&q=80';
-const ORDER_STATUSES = { new:'Новый', progress:'В работе', done:'Выполнен' };
+const ORDER_STATUSES = { new:'Новый', progress:'В работе', transit:'Едет к вам', done:'Выполнен' };
 
 const SUPABASE_URL = 'https://vxshgfbnfhkwalaniurq.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ4c2hnZmJuZmhrd2FsYW5pdXJxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc3Nzk2NDUsImV4cCI6MjExMzM1NTY0NX0._-_62gKdDtcDnEHOmCzw2SjqDf7LvLG33IGVpmJhO0s';
@@ -1013,10 +1099,18 @@ function updateAuthUI(){
 }
 
 function toggleMenu(){
-  const m=document.getElementById('mobileMenu'), b=document.getElementById('burgerBtn');
+  const m=document.getElementById('mobileMenu'), b=document.getElementById('burgerBtn'), bd=document.getElementById('menuBackdrop');
+  const open = !m.classList.contains('open');
   m.classList.toggle('open'); b.classList.toggle('open');
+  if(bd) bd.classList.toggle('show', open);
+  document.body.style.overflow = open ? 'hidden' : '';
 }
-function closeMenu(){ document.getElementById('mobileMenu').classList.remove('open'); document.getElementById('burgerBtn').classList.remove('open'); }
+function closeMenu(){
+  const m=document.getElementById('mobileMenu'), b=document.getElementById('burgerBtn'), bd=document.getElementById('menuBackdrop');
+  m.classList.remove('open'); b.classList.remove('open');
+  if(bd) bd.classList.remove('show');
+  document.body.style.overflow = '';
+}
 function menuGo(page){ closeMenu(); navigate(page); }
 
 function navigate(page, occasion=null, category=null, price=null){
@@ -1042,7 +1136,7 @@ function navigate(page, occasion=null, category=null, price=null){
 window.addEventListener('load', ()=>{ 
   setCurrentUser(getCurrentUser());
   const h=location.hash.replace('#',''); 
-  if(['catalog','reviews','custom','admin','favorites','profile'].includes(h)) navigate(h); 
+  if(['catalog','reviews','custom','admin','favorites','profile','delivery'].includes(h)) navigate(h); 
   refreshAdminUI(); 
 });
 window.addEventListener('popstate', ()=>{ const h=location.hash.replace('#','')||'home'; navigate(h); });
@@ -1312,13 +1406,14 @@ function submitCheckout(e){
   if(!user || !user.cart || !user.cart.length) return;
   const cartProducts = user.cart.map(id=>db.products.find(p=>p.id===id)).filter(Boolean);
   const total=cartProducts.reduce((s,i)=>s+i.price,0);
-  const order={ id:Date.now(), userId:user.id, type:'cart', date:new Date().toISOString(), name:val('ckName'), phone:val('ckPhone'), address:val('ckAddress'), deliveryDate:val('ckDate'), deliveryTime:val('ckTime'), comment:val('ckComment'), items:cartProducts.map(i=>({name:i.name,price:i.price})), total, status:'new' };
+  const photoRequested = document.getElementById('ckPhoto').checked;
+  const order={ id:Date.now(), userId:user.id, type:'cart', date:new Date().toISOString(), name:val('ckName'), phone:val('ckPhone'), address:val('ckAddress'), deliveryDate:val('ckDate'), deliveryTime:val('ckTime'), comment:val('ckComment'), photoRequested, photoUrl:null, items:cartProducts.map(i=>({name:i.name,price:i.price})), total, status:'new' };
   db.orders.unshift(order);
   user.cart = [];
   const userIdx = db.users.findIndex(u=>u.id===user.id);
   db.users[userIdx] = user;
   saveDB();
-  sb.from('orders').insert({user_id:order.userId,type:'cart',name:order.name,phone:order.phone,address:order.address,delivery_date:order.deliveryDate,delivery_time:order.deliveryTime,comment:order.comment,items:order.items,total:order.total,status:'new'}).then(()=>{}).catch(()=>{});
+  sb.from('orders').insert({user_id:order.userId,type:'cart',name:order.name,phone:order.phone,address:order.address,delivery_date:order.deliveryDate,delivery_time:order.deliveryTime,comment:order.comment,photo_requested:photoRequested,photo_url:null,items:order.items,total:order.total,status:'new'}).then(()=>{}).catch(()=>{});
   closeCheckout(); 
   updateBadges(); 
   renderHomeProducts(); 
@@ -1390,13 +1485,14 @@ function renderAdminOrders(){
   const stats=document.getElementById('adminOrderStats');
   const newC=db.orders.filter(o=>o.status==='new').length;
   const progC=db.orders.filter(o=>o.status==='progress').length;
+  const transitC=db.orders.filter(o=>o.status==='transit').length;
   const doneC=db.orders.filter(o=>o.status==='done').length;
   const revenue=db.orders.filter(o=>o.type==='cart').reduce((s,o)=>s+(o.total||0),0);
-  stats.innerHTML=`<div class="admin-stat"><div class="num">${db.orders.length}</div><div class="lbl">Всего заказов</div></div><div class="admin-stat"><div class="num" style="color:var(--warning)">${newC}</div><div class="lbl">Новых</div></div><div class="admin-stat"><div class="num" style="color:var(--info)">${progC}</div><div class="lbl">В работе</div></div><div class="admin-stat"><div class="num" style="color:var(--success)">${doneC}</div><div class="lbl">Выполнено</div></div>`;
+  stats.innerHTML=`<div class="admin-stat"><div class="num">${db.orders.length}</div><div class="lbl">Всего заказов</div></div><div class="admin-stat"><div class="num" style="color:var(--warning)">${newC}</div><div class="lbl">Новых</div></div><div class="admin-stat"><div class="num" style="color:var(--info)">${progC}</div><div class="lbl">В работе</div></div><div class="admin-stat"><div class="num" style="color:var(--transit)">${transitC}</div><div class="lbl">Едут</div></div><div class="admin-stat"><div class="num" style="color:var(--success)">${doneC}</div><div class="lbl">Выполнено</div></div>`;
   if(!db.orders.length){ el.innerHTML=emptyBlock('Заказов пока нет','Заказы из корзины и заявок на букет появятся здесь.','📦'); return; }
-  el.innerHTML=`<div class="table-wrap"><table class="admin-table"><thead><tr><th>Дата</th><th>Тип</th><th>Клиент</th><th>Детали</th><th>Сумма</th><th>Статус</th><th>Действия</th></tr></thead><tbody>${db.orders.map(o=>{ const d=new Date(o.date); const dateStr=d.toLocaleDateString('ru-RU')+' '+d.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}); let details=''; if(o.type==='cart'){ details=`<b>Адрес:</b> ${esc(o.address||'—')}<br><b>Доставка:</b> ${esc(o.deliveryDate||'—')} ${esc(o.deliveryTime||'')}<br><b>Товары:</b> ${(o.items||[]).map(i=>esc(i.name)).join(', ')}${o.comment?`<br><b>Коммент:</b> ${esc(o.comment)}`:''}`; } else { details=`<b>Повод:</b> ${esc(o.occasion||'—')}<br><b>Бюджет:</b> ${esc(o.budget||'—')}<br><b>Дата:</b> ${esc(o.deliveryDate||'—')}${o.wishes?`<br><b>Пожелания:</b> ${esc(o.wishes)}`:''}`; } return `<tr><td style="white-space:nowrap">${dateStr}</td><td><span class="status-pill" style="background:${o.type==='cart'?'#dbeafe':'#e0e7ff'};color:${o.type==='cart'?'#1e40af':'#3730a3'}">${o.type==='cart'?'Корзина':'Заявка'}</span></td><td><b>${esc(o.name)}</b><div class="order-detail">${esc(o.phone)}</div></td><td class="order-detail" style="max-width:320px">${details}</td><td style="white-space:nowrap">${o.type==='cart'?(o.total||0).toLocaleString()+' ₽':'—'}</td><td><select class="status-select st-${o.status}" onchange="setOrderStatus(${o.id},this.value)">${Object.keys(ORDER_STATUSES).map(s=>`<option value="${s}" ${o.status===s?'selected':''}>${ORDER_STATUSES[s]}</option>`).join('')}</select></td><td><button class="admin-del" onclick="deleteOrder(${o.id})" title="Удалить"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button></td></tr>`; }).join('')}</tbody></table></div>`;
+  el.innerHTML=`<div class="table-wrap"><table class="admin-table"><thead><tr><th>Дата</th><th>Тип</th><th>Клиент</th><th>Детали</th><th>Сумма</th><th>Статус</th><th>Фото</th><th>Действия</th></tr></thead><tbody>${db.orders.map(o=>{ const d=new Date(o.date); const dateStr=d.toLocaleDateString('ru-RU')+' '+d.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}); let details=''; if(o.type==='cart'){ details=`<b>Адрес:</b> ${esc(o.address||'—')}<br><b>Доставка:</b> ${esc(o.deliveryDate||'—')} ${esc(o.deliveryTime||'')}<br><b>Товары:</b> ${(o.items||[]).map(i=>esc(i.name)).join(', ')}${o.comment?`<br><b>Коммент:</b> ${esc(o.comment)}`:''}${o.photoRequested?'<br><b>📷 Фото запрошено</b>':''}`; } else { details=`<b>Повод:</b> ${esc(o.occasion||'—')}<br><b>Бюджет:</b> ${esc(o.budget||'—')}<br><b>Дата:</b> ${esc(o.deliveryDate||'—')}${o.wishes?`<br><b>Пожелания:</b> ${esc(o.wishes)}`:''}`; } return `<tr><td style="white-space:nowrap">${dateStr}</td><td><span class="status-pill" style="background:${o.type==='cart'?'#dbeafe':'#e0e7ff'};color:${o.type==='cart'?'#1e40af':'#3730a3'}">${o.type==='cart'?'Корзина':'Заявка'}</span></td><td><b>${esc(o.name)}</b><div class="order-detail">${esc(o.phone)}</div></td><td class="order-detail" style="max-width:320px">${details}</td><td style="white-space:nowrap">${o.type==='cart'?(o.total||0).toLocaleString()+' ₽':'—'}</td><td><select class="status-select st-${o.status}" onchange="setOrderStatus(${o.id},this.value)">${Object.keys(ORDER_STATUSES).map(s=>`<option value="${s}" ${o.status===s?'selected':''}>${ORDER_STATUSES[s]}</option>`).join('')}</select></td><td>${o.photoUrl?`<img src="${escAttr(o.photoUrl)}" style="width:50px;height:50px;border-radius:8px;object-fit:cover;cursor:pointer" onclick="window.open('${escAttr(o.photoUrl)}')">`:(o.photoRequested?'<span style="color:var(--warning);font-size:12px">Запрошено</span>':'<span style="color:var(--text-muted);font-size:12px">—</span>')}</td><td><button class="admin-del" onclick="deleteOrder(${o.id})" title="Удалить"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button></td></tr>`; }).join('')}</tbody></table></div>`;
 }
-function setOrderStatus(id,v){ const o=db.orders.find(x=>x.id===id); if(o){ o.status=v; saveDB(); renderAdmin(); showToast('Статус: '+ORDER_STATUSES[v]); } }
+function setOrderStatus(id,v){ const o=db.orders.find(x=>x.id===id); if(o){ o.status=v; saveDB(); renderAdmin(); showToast('Статус: '+ORDER_STATUSES[v]); sb.from('orders').update({status:v}).eq('id',o._sbId||id).then(()=>{}).catch(()=>{}); } }
 function deleteOrder(id){ if(!confirm('Удалить заказ?'))return; db.orders=db.orders.filter(o=>o.id!==id); saveDB(); renderAdmin(); showToast('Заказ удалён'); }
 
 function fillFormSelects(){
@@ -1544,18 +1640,19 @@ function renderProfile(){
     const dateStr=d.toLocaleDateString('ru-RU')+' '+d.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});
     let details='';
     if(o.type==='cart'){
-      details=`<b>Товары:</b> ${(o.items||[]).map(i=>esc(i.name)).join(', ')}<br><b>Адрес:</b> ${esc(o.address||'—')}<br><b>Доставка:</b> ${esc(o.deliveryDate||'—')} ${esc(o.deliveryTime||'')}${o.comment?`<br><b>Коммент:</b> ${esc(o.comment)}`:''}`;
+      details=`<b>Товары:</b> ${(o.items||[]).map(i=>esc(i.name)).join(', ')}<br><b>Адрес:</b> ${esc(o.address||'—')}<br><b>Доставка:</b> ${esc(o.deliveryDate||'—')} ${esc(o.deliveryTime||'')}${o.comment?`<br><b>Коммент:</b> ${esc(o.comment)}`:''}${o.photoRequested?'<br><b>📷 Фото букета:</b> '+(o.photoUrl?'загружено':'запрошено'):''}`;
     } else {
       details=`<b>Повод:</b> ${esc(o.occasion||'—')}<br><b>Бюджет:</b> ${esc(o.budget||'—')}<br><b>Дата:</b> ${esc(o.deliveryDate||'—')}${o.wishes?`<br><b>Пожелания:</b> ${esc(o.wishes)}`:''}`;
     }
-    const statusColor = o.status==='new'?'#b45309':o.status==='progress'?'#1e40af':'#047857';
-    const statusBg = o.status==='new'?'#fffbeb':o.status==='progress'?'#eff6ff':'#ecfdf5';
+    const statusColor = o.status==='new'?'#b45309':o.status==='progress'?'#1e40af':o.status==='transit'?'#0369a1':'#047857';
+    const statusBg = o.status==='new'?'#fffbeb':o.status==='progress'?'#eff6ff':o.status==='transit'?'#e0f2fe':'#ecfdf5';
     return `<div class="order-card">
       <div class="order-card-head">
         <span class="order-date">${dateStr}</span>
         <span class="status-pill" style="background:${statusBg};color:${statusColor}">${ORDER_STATUSES[o.status]||o.status}</span>
       </div>
       <div class="order-card-body">${details}</div>
+      ${o.photoUrl?`<div class="order-photo"><img src="${escAttr(o.photoUrl)}" alt="Фото букета"></div>`:''}
       <div class="order-card-foot">
         <span><span class="status-pill" style="background:${o.type==='cart'?'#dbeafe':'#e0e7ff'};color:${o.type==='cart'?'#1e40af':'#3730a3'}">${o.type==='cart'?'Корзина':'Заявка'}</span></span>
         <span class="sum">${o.type==='cart'?(o.total||0).toLocaleString()+' ₽':'—'}</span>
