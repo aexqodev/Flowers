@@ -1141,8 +1141,9 @@ function navigate(page, occasion=null, category=null, price=null){
   window.scrollTo({top:0, behavior:'smooth'});
   history.pushState(null,'','#'+page);
 }
-window.addEventListener('load', ()=>{ 
+window.addEventListener('load', async ()=>{ 
   setCurrentUser(getCurrentUser());
+  await pullFromSupabase();
   const h=location.hash.replace('#',''); 
   if(['catalog','reviews','custom','admin','favorites','profile','delivery'].includes(h)) navigate(h); 
   refreshAdminUI(); 
@@ -1334,6 +1335,7 @@ function toggleFav(e,id){
   renderHomeProducts();
   renderCatalog();
   if(document.getElementById('view-favorites').classList.contains('active')) renderFavorites();
+  syncListsToSb();
 }
 function addToCart(e,id){ 
   e.stopPropagation(); 
@@ -1356,6 +1358,7 @@ function addToCart(e,id){
   renderHomeProducts(); 
   renderCatalog(); 
   if(document.getElementById('view-favorites').classList.contains('active')) renderFavorites(); 
+  syncListsToSb();
 }
 function updateBadges(){ 
   const user = getCurrentUser();
@@ -1397,6 +1400,7 @@ function removeFromCart(id){
   if(document.getElementById('view-favorites').classList.contains('active')) renderFavorites(); 
   openCart(); 
   showToast(p.name+' удалён из корзины'); 
+  syncListsToSb();
 }
 
 function openCheckout(){
@@ -1408,14 +1412,30 @@ function openCheckout(){
   closeCart(); document.getElementById('checkoutOverlay').classList.add('active'); document.body.style.overflow='hidden';
 }
 function closeCheckout(){ document.getElementById('checkoutOverlay').classList.remove('active'); document.body.style.overflow=''; }
+
+function validateDate(dateStr){
+  if(!dateStr) return false;
+  const date = new Date(dateStr);
+  const now = new Date();
+  now.setHours(0,0,0,0);
+  const maxDate = new Date();
+  maxDate.setFullYear(maxDate.getFullYear() + 1);
+  return date >= now && date <= maxDate;
+}
+
 function submitCheckout(e){
   e.preventDefault();
   const user = getCurrentUser();
   if(!user || !user.cart || !user.cart.length) return;
+  const dateStr = val('ckDate');
+  if(!validateDate(dateStr)){
+    showToast('Неверная дата доставки','error');
+    return;
+  }
   const cartProducts = user.cart.map(id=>db.products.find(p=>p.id===id)).filter(Boolean);
   const total=cartProducts.reduce((s,i)=>s+i.price,0);
   const photoRequested = document.getElementById('ckPhoto').checked;
-  const order={ id:Date.now(), userId:user.id, type:'cart', date:new Date().toISOString(), name:val('ckName'), phone:val('ckPhone'), address:val('ckAddress'), deliveryDate:val('ckDate'), deliveryTime:val('ckTime'), comment:val('ckComment'), photoRequested, photoUrl:null, items:cartProducts.map(i=>({name:i.name,price:i.price})), total, status:'new' };
+  const order={ id:Date.now(), userId:user.id, type:'cart', date:new Date().toISOString(), name:val('ckName'), phone:val('ckPhone'), address:val('ckAddress'), deliveryDate:dateStr, deliveryTime:val('ckTime'), comment:val('ckComment'), photoRequested, photoUrl:null, items:cartProducts.map(i=>({name:i.name,price:i.price})), total, status:'new' };
   db.orders.unshift(order);
   user.cart = [];
   const userIdx = db.users.findIndex(u=>u.id===user.id);
@@ -1434,8 +1454,13 @@ function submitCheckout(e){
 function fillCustomOccasions(){ document.getElementById('coOccasion').innerHTML='<option value="">Выберите повод</option>'+OCCASIONS.map(o=>`<option>${esc(o)}</option>`).join(''); }
 function submitCustomOrder(e){
   e.preventDefault();
+  const dateStr = val('coDate');
+  if(dateStr && !validateDate(dateStr)){
+    showToast('Неверная дата доставки','error');
+    return;
+  }
   const user = getCurrentUser();
-  const order={ id:Date.now(), userId:user?user.id:null, type:'custom', date:new Date().toISOString(), name:val('coName'), phone:val('coPhone'), occasion:val('coOccasion'), budget:val('coBudget'), deliveryDate:val('coDate'), wishes:val('coWishes'), status:'new' };
+  const order={ id:Date.now(), userId:user?user.id:null, type:'custom', date:new Date().toISOString(), name:val('coName'), phone:val('coPhone'), occasion:val('coOccasion'), budget:val('coBudget'), deliveryDate:dateStr, wishes:val('coWishes'), status:'new' };
   db.orders.unshift(order);
   saveDB(); e.target.reset();
   sb.from('orders').insert({user_id:order.userId,type:'custom',name:order.name,phone:order.phone,occasion:order.occasion,budget:order.budget,delivery_date:order.deliveryDate,wishes:order.wishes,status:'new'}).then(()=>{}).catch(()=>{});
@@ -1459,11 +1484,17 @@ function openReviewModal(){
 function closeReviewModal(){ document.getElementById('reviewOverlay').classList.remove('active'); document.body.style.overflow=''; }
 function submitReview(e){
   e.preventDefault();
+  const user = getCurrentUser();
+  if(!user){ showToast('Войдите, чтобы оставить отзыв','error'); return; }
+  if(db.reviews.some(r => r.userId === user.id)){
+    showToast('Вы уже оставляли отзыв','error');
+    return;
+  }
   const t=new Date(); const m=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
-  const rev={ name:val('reviewName'), date:`${t.getDate()} ${m[t.getMonth()]} ${t.getFullYear()}`, rating:+val('reviewRating'), text:val('reviewText'), source:'site' };
+  const rev={ name:val('reviewName'), date:`${t.getDate()} ${m[t.getMonth()]} ${t.getFullYear()}`, rating:+val('reviewRating'), text:val('reviewText'), source:'site', userId:user.id };
   db.reviews.unshift(rev);
   saveDB(); renderReviews(); closeReviewModal(); e.target.reset();
-  sb.from('reviews').insert({name:rev.name,rating:rev.rating,text:rev.text,source:'site'}).then(()=>{}).catch(()=>{});
+  sb.from('reviews').insert({user_id:user.id,name:rev.name,rating:rev.rating,text:rev.text,source:'site'}).then(()=>{}).catch(()=>{});
   showToast('Спасибо за ваш отзыв!','success');
 }
 
@@ -1541,8 +1572,9 @@ function saveProduct(e){
   else { const np={ id:Date.now(), ...data }; db.products.push(np); showToast('Букет добавлен','success'); }
   saveDB(); closeProductForm(); renderAdmin(); renderHomeProducts(); renderHomeCategories(); renderCatalog();
   if(document.getElementById('view-favorites').classList.contains('active')) renderFavorites();
+  syncProductsToSb();
 }
-function deleteProduct(id){ if(!confirm('Удалить букет?'))return; db.products=db.products.filter(p=>p.id!==id); saveDB(); updateBadges(); renderAdmin(); renderHomeProducts(); renderCatalog(); if(document.getElementById('view-favorites').classList.contains('active')) renderFavorites(); showToast('Букет удалён'); }
+function deleteProduct(id){ if(!confirm('Удалить букет?'))return; db.products=db.products.filter(p=>p.id!==id); saveDB(); updateBadges(); renderAdmin(); renderHomeProducts(); renderCatalog(); if(document.getElementById('view-favorites').classList.contains('active')) renderFavorites(); showToast('Букет удалён'); syncProductsToSb(); }
 
 function openCategoryForm(){
   resetFileUpload('cf');
@@ -1559,6 +1591,7 @@ function saveCategory(e){
   saveDB(); closeCategoryForm(); e.target.reset(); formImages.cf=null;
   renderAdmin(); renderHomeCategories(); renderFilterTags(); renderCatalog(); renderHomeProducts();
   showToast('Категория добавлена','success');
+  syncCategoriesToSb();
 }
 function deleteCategory(name){
   if(!confirm('Удалить категорию? Букеты этой категории останутся без категории.'))return;
@@ -1566,6 +1599,7 @@ function deleteCategory(name){
   db.products.forEach(p=>{ if(p.category===name) p.category=''; });
   saveDB(); renderAdmin(); renderHomeCategories(); renderFilterTags(); renderCatalog(); renderHomeProducts();
   showToast('Категория удалена');
+  syncCategoriesToSb();
 }
 
 /* ============ AUTH ============ */
@@ -1666,6 +1700,52 @@ function renderProfile(){
       </div>
     </div>`;
   }).join('');
+}
+
+/* ============ SUPABASE SYNC ============ */
+async function pullFromSupabase(){
+  try {
+    const [c,p,o,r] = await Promise.all([
+      sb.from('categories').select('*').order('created_at',{ascending:false}),
+      sb.from('products').select('*').order('created_at',{ascending:false}),
+      sb.from('orders').select('*').order('created_at',{ascending:false}),
+      sb.from('reviews').select('*').order('created_at',{ascending:false})
+    ]);
+    if(c.data && c.data.length) db.categories = c.data.map(x=>({name:x.name,img:x.img}));
+    if(p.data && p.data.length) db.products = p.data.map(x=>({id:x.id,_sbId:x.id,name:x.name,desc:x.desc,price:x.price,category:x.category,occasion:x.occasion,img:x.img}));
+    if(o.data && o.data.length) db.orders = o.data.map(x=>({id:x.id,_sbId:x.id,userId:x.user_id,type:x.type,date:x.created_at,name:x.name,phone:x.phone,address:x.address,deliveryDate:x.delivery_date,deliveryTime:x.delivery_time,occasion:x.occasion,budget:x.budget,wishes:x.wishes,comment:x.comment,items:x.items,total:x.total,status:x.status,photoRequested:x.photo_requested,photoUrl:x.photo_url}));
+    if(r.data && r.data.length) db.reviews = r.data.map(x=>({name:x.name,date:new Date(x.created_at).toLocaleDateString('ru-RU'),rating:x.rating,text:x.text,source:x.source,userId:x.user_id}));
+    saveDB();
+  } catch(e){ console.log('Supabase pull skipped:', e.message); }
+}
+
+function syncProductsToSb(){
+  db.products.forEach(p=>{
+    if(!p._sbId){
+      sb.from('products').insert({name:p.name,desc:p.desc,price:p.price,category:p.category,occasion:p.occasion,img:p.img}).then(({data})=>{
+        if(data&&data[0]) p._sbId=data[0].id;
+      }).catch(()=>{});
+    } else {
+      sb.from('products').update({name:p.name,desc:p.desc,price:p.price,category:p.category,occasion:p.occasion,img:p.img}).eq('id',p._sbId).catch(()=>{});
+    }
+  });
+}
+
+function syncCategoriesToSb(){
+  db.categories.forEach(c=>{
+    sb.from('categories').upsert({name:c.name,img:c.img},{onConflict:'name'}).catch(()=>{});
+  });
+}
+
+function syncListsToSb(){
+  if(!currentUser) return;
+  const rows = [
+    ...(currentUser.cart||[]).map(id=>({user_id:currentUser.id,type:'cart',product_id:id})),
+    ...(currentUser.favorites||[]).map(id=>({user_id:currentUser.id,type:'favorites',product_id:id}))
+  ];
+  if(rows.length) sb.from('user_lists').delete().eq('user_id',currentUser.id).then(()=>{
+    sb.from('user_lists').insert(rows).catch(()=>{});
+  }).catch(()=>{});
 }
 
 function val(id){ return document.getElementById(id).value.trim(); }
