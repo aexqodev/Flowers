@@ -386,8 +386,6 @@ img { max-width:100%; }
 .footer-col a { color:var(--white); opacity:.8; text-decoration:none; font-size:14px; transition:opacity .2s; cursor:pointer; display:inline-block; padding:4px 0; }
 .footer-col a:hover { opacity:1; }
 .footer-bottom { border-top:1px solid rgba(255,255,255,.15); padding:24px 0; display:flex; justify-content:space-between; font-size:13px; opacity:.7; flex-wrap:wrap; gap:12px; }
-.footer-copy { cursor:pointer; transition:opacity .2s; }
-.footer-copy:hover { opacity:1; }
 
 @media (max-width:1024px){
   .hero-title{font-size:42px}
@@ -730,7 +728,7 @@ img { max-width:100%; }
         <li><a onclick="navigate('custom')">Букет на заказ</a></li>
       </ul></div>
     </div>
-    <div class="footer-bottom"><span class="footer-copy" onclick="openAdminLogin()" title="Вход в админку">© 2026 «Клумба», Орск. Все права защищены.</span></div>
+    <div class="footer-bottom"><span>© 2026 «Клумба», Орск. Все права защищены.</span></div>
   </div>
 </footer>
 
@@ -744,8 +742,6 @@ img { max-width:100%; }
 
 <div class="modal-overlay" id="authOverlay"><div class="modal login-modal"><button class="modal-close" onclick="closeAuthModal()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg></button><h3 id="authTitle">Вход в аккаунт</h3><p class="modal-sub">Войдите, чтобы сохранять избранное и корзину</p><div class="auth-tabs"><button class="auth-tab active" data-tab="login" onclick="switchAuthTab('login')">Вход</button><button class="auth-tab" data-tab="register" onclick="switchAuthTab('register')">Регистрация</button></div><div id="authError" class="login-error"></div><form id="authForm" onsubmit="submitAuth(event)"><div class="checkout-form-group" id="authNameGroup" style="display:none"><label>Имя</label><input type="text" id="authName" placeholder="Ваше имя"></div><div class="checkout-form-group"><label>Email</label><input type="email" id="authEmail" placeholder="example@mail.ru" required></div><div class="checkout-form-group" id="authPhoneGroup" style="display:none"><label>Телефон</label><input type="tel" id="authPhone" placeholder="+7 (___) ___-__-__"></div><div class="checkout-form-group"><label>Пароль</label><input type="password" id="authPassword" placeholder="Минимум 6 символов" required minlength="6"></div><button type="submit" class="checkout-submit" id="authSubmitBtn">Войти</button></form></div></div>
 
-<div class="modal-overlay" id="loginOverlay"><div class="modal login-modal"><button class="modal-close" onclick="closeAdminLogin()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg></button><h3>Вход в админку</h3><p class="modal-sub">Доступ только для сотрудников магазина.</p><div class="login-error" id="loginError">Неверный логин или пароль</div><form onsubmit="submitLogin(event)"><div class="checkout-form-group"><label>Логин</label><input type="text" id="loginUser" placeholder="admin" autocomplete="username" required></div><div class="checkout-form-group"><label>Пароль</label><input type="password" id="loginPass" placeholder="••••••" autocomplete="current-password" required></div><button type="submit" class="checkout-submit">Войти</button></form></div></div>
-
 <div class="modal-overlay" id="productOverlay"><div class="modal"><button class="modal-close" onclick="closeProductForm()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg></button><h3 id="productFormTitle">Добавить букет</h3><p class="modal-sub">Заполните данные о букете.</p><form onsubmit="saveProduct(event)"><input type="hidden" id="pfId"><div class="checkout-form-group"><label>Название</label><input type="text" id="pfName" placeholder="Букет №..." required></div><div class="checkout-form-group"><label>Описание</label><textarea id="pfDesc" placeholder="Собран флористом из свежих цветов..." required></textarea></div><div class="checkout-form-row"><div class="checkout-form-group"><label>Цена, ₽</label><input type="number" id="pfPrice" placeholder="2800" min="0" required></div><div class="checkout-form-group"><label>Категория</label><select id="pfCategory"></select></div></div><div class="checkout-form-group"><label>Повод</label><select id="pfOccasion"></select></div><div class="checkout-form-group"><label>Фото букета</label><div class="file-upload" id="pfFileUpload"><input type="file" accept="image/*" onchange="handleFileSelect(event,'pf')"><div class="file-upload-placeholder"><div class="file-upload-icon">📷</div><div class="file-upload-text">Нажмите, чтобы выбрать фото</div><div class="file-upload-hint">JPG, PNG до 2 МБ</div></div><div class="file-upload-preview"><img id="pfPreviewImg" alt="preview"><div class="file-upload-overlay">Сменить фото</div></div></div></div><button type="submit" class="checkout-submit">Сохранить букет</button></form></div></div>
 
 <div class="modal-overlay" id="categoryOverlay"><div class="modal" style="max-width:480px"><button class="modal-close" onclick="closeCategoryForm()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg></button><h3>Добавить категорию</h3><p class="modal-sub">Категории отображаются на главной и в фильтре каталога.</p><form onsubmit="saveCategory(event)"><div class="checkout-form-group"><label>Название категории</label><input type="text" id="cfName" placeholder="Авторские букеты" required></div><div class="checkout-form-group"><label>Фото категории</label><div class="file-upload" id="cfFileUpload"><input type="file" accept="image/*" onchange="handleFileSelect(event,'cf')"><div class="file-upload-placeholder"><div class="file-upload-icon">📷</div><div class="file-upload-text">Нажмите, чтобы выбрать фото</div><div class="file-upload-hint">JPG, PNG до 2 МБ</div></div><div class="file-upload-preview"><img id="cfPreviewImg" alt="preview"><div class="file-upload-overlay">Сменить фото</div></div></div></div><button type="submit" class="checkout-submit">Сохранить категорию</button></form></div></div>
@@ -753,6 +749,7 @@ img { max-width:100%; }
 <div class="toast" id="toast"></div>
 
 <script>
+const ADMIN_EMAIL = 'admin@klumba.ru';
 const OCCASIONS = ['День рождения','Свадьба','Годовщина','Признание в любви','Благодарность','День матери','8 Марта','Без повода'];
 const PRICE_RANGES = ['до 1500','1500-3000','3000-5000','от 5000'];
 const DB_KEY = 'klumba_db_v1';
@@ -783,6 +780,8 @@ const formImages = { pf:null, cf:null };
 let reviewPhoto = null;
 let reviewOrderId = null;
 
+function isAdmin(){ return currentUser && currentUser.email === ADMIN_EMAIL; }
+
 function getCurrentUser(){
   const uid = localStorage.getItem('klumba_user');
   if(!uid) return null;
@@ -798,8 +797,15 @@ function updateAuthUI(){
   const user = getCurrentUser();
   const btnLogin = document.getElementById('btnLogin');
   const btnProfile = document.getElementById('btnProfile');
+  const btnAdmin = document.getElementById('adminBtn');
   const mmLoginBtn = document.getElementById('mmLoginBtn');
   const mmProfile = document.getElementById('mmProfile');
+  const mmAdminBtn = document.getElementById('mmAdminBtn');
+  
+  const admin = isAdmin();
+  btnAdmin.classList.toggle('show', admin);
+  mmAdminBtn.style.display = admin ? 'flex' : 'none';
+  
   if(user){
     btnLogin.style.display = 'none';
     btnProfile.style.display = 'inline-flex';
@@ -831,7 +837,11 @@ function closeMenu(){
 function menuGo(page){ closeMenu(); navigate(page); }
 
 async function navigate(page, occasion=null, category=null, price=null){
-  if(page==='admin' && !isAdmin()){ openAdminLogin(); return; }
+  if(page==='admin' && !isAdmin()){ 
+    showToast('Войдите как админ для доступа к панели','error'); 
+    openAuthModal(); 
+    return; 
+  }
   if(page==='profile' && !getCurrentUser()){ openAuthModal(); return; }
   document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
   const view = document.getElementById('view-'+page);
@@ -909,32 +919,11 @@ window.addEventListener('load', async ()=>{
   await pullFromSupabase();
   const h=location.hash.replace('#',''); 
   if(['catalog','reviews','custom','admin','favorites','profile','delivery'].includes(h)) navigate(h); 
-  refreshAdminUI(); 
+  updateAuthUI();
 });
 window.addEventListener('popstate', ()=>{ const h=location.hash.replace('#','')||'home'; navigate(h); });
 
-function isAdmin(){ return sessionStorage.getItem('klumba_admin')==='1'; }
-function refreshAdminUI(){
-  const admin = isAdmin();
-  document.getElementById('adminBtn').classList.toggle('show', admin);
-  document.getElementById('mmAdminBtn').style.display = admin ? 'flex' : 'none';
-}
-function openAdminLogin(){ document.getElementById('loginOverlay').classList.add('active'); document.getElementById('loginError').classList.remove('show'); document.body.style.overflow='hidden'; setTimeout(()=>document.getElementById('loginUser').focus(),100); }
-function closeAdminLogin(){ document.getElementById('loginOverlay').classList.remove('active'); document.body.style.overflow=''; }
-function submitLogin(e){
-  e.preventDefault();
-  const u=document.getElementById('loginUser').value.trim();
-  const p=document.getElementById('loginPass').value;
-  if(u==='admin' && p==='admin'){
-    sessionStorage.setItem('klumba_admin','1');
-    closeAdminLogin(); refreshAdminUI(); e.target.reset();
-    showToast('Добро пожаловать, админ!', 'success');
-    navigate('admin');
-  } else {
-    document.getElementById('loginError').classList.add('show');
-  }
-}
-function adminLogout(){ sessionStorage.removeItem('klumba_admin'); refreshAdminUI(); showToast('Вы вышли из админки'); navigate('home'); }
+function refreshAdminUI(){ updateAuthUI(); }
 
 async function handleFileSelect(e, prefix){
   const file = e.target.files[0];
@@ -1363,8 +1352,6 @@ async function submitAuth(e){
         return;
       }
     } catch(err){
-      const localUser = db.users.find(u=>u.email.toLowerCase()===email && u.password===password && !u.isSb);
-      if(localUser){ setCurrentUser(localUser); closeAuthModal(); showToast('Добро пожаловать, '+localUser.name+'!','success'); return; }
       errEl.textContent = 'Неверный email или пароль';
       errEl.classList.add('show');
       return;
@@ -1385,8 +1372,6 @@ async function submitAuth(e){
         return;
       }
     } catch(err){
-      const emailExists = db.users.some(u=>u.email.toLowerCase()===email);
-      if(emailExists){ errEl.textContent='Пользователь с таким email уже существует'; errEl.classList.add('show'); return; }
       errEl.textContent = err.message || 'Ошибка регистрации';
       errEl.classList.add('show');
       return;
@@ -1398,6 +1383,13 @@ async function logout(){
   await sb.auth.signOut().catch(()=>{});
   setCurrentUser(null);
   showToast('Вы вышли из аккаунта');
+  navigate('home');
+}
+
+async function adminLogout(){
+  await sb.auth.signOut().catch(()=>{});
+  setCurrentUser(null);
+  showToast('Вы вышли из админки');
   navigate('home');
 }
 
@@ -1431,10 +1423,10 @@ function val(id){ return document.getElementById(id).value.trim(); }
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function escAttr(s){ return String(s==null?'':s).replace(/'/g,"\\'").replace(/"/g,'&quot;'); }
 function showToast(msg,type=''){ const t=document.getElementById('toast'); t.textContent=msg; t.className='toast show '+type; clearTimeout(window.toastTimer); window.toastTimer=setTimeout(()=>t.classList.remove('show'),2500); }
-document.addEventListener('keydown',e=>{ if(e.key==='Escape'){ closeCart(); closeCheckout(); closeReviewModal(); closeAdminLogin(); closeProductForm(); closeCategoryForm(); closeThanks(); closeAuthModal(); closeMenu(); } });
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'){ closeCart(); closeCheckout(); closeReviewModal(); closeProductForm(); closeCategoryForm(); closeThanks(); closeAuthModal(); closeMenu(); } });
 window.addEventListener('scroll',()=>{ const h=document.querySelector('.header'); h.style.boxShadow=window.scrollY>10?'0 2px 20px rgba(0,0,0,.05)':'none'; });
 
-renderHomeCategories(); renderHomeOccasions(); renderHomeProducts(); renderFilterTags(); renderCatalog(); renderReviews(); fillCustomOccasions(); updateBadges(); refreshAdminUI();
+renderHomeCategories(); renderHomeOccasions(); renderHomeProducts(); renderFilterTags(); renderCatalog(); renderReviews(); fillCustomOccasions(); updateBadges(); updateAuthUI();
 </script>
 
 </body>
