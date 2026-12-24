@@ -823,7 +823,7 @@ function closeMenu(){
 }
 function menuGo(page){ closeMenu(); navigate(page); }
 
-function navigate(page, occasion=null, category=null, price=null){
+async function navigate(page, occasion=null, category=null, price=null){
   if(page==='admin' && !isAdmin()){ openAdminLogin(); return; }
   if(page==='profile' && !getCurrentUser()){ openAuthModal(); return; }
   document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
@@ -834,19 +834,18 @@ function navigate(page, occasion=null, category=null, price=null){
   if(page==='favorites') renderFavorites();
   if(page==='reviews') renderReviews();
   if(page==='admin') renderAdmin();
-  if(page==='profile') renderProfile();
+  if(page==='profile') await renderProfile();
   window.scrollTo({top:0, behavior:'smooth'});
   history.pushState(null,'','#'+page);
 }
 
-/* ============ SUPABASE AUTH LISTENER ============ */
 sb.auth.onAuthStateChange(async (event, session) => {
   if(event === 'SIGNED_IN' && session?.user){
     await ensureLocalUser(session.user);
     await syncListsFromSb();
     updateAuthUI();
     updateBadges();
-    if(document.getElementById('view-profile').classList.contains('active')) renderProfile();
+    if(document.getElementById('view-profile').classList.contains('active')) await renderProfile();
   }
   if(event === 'SIGNED_OUT'){
     currentUser = null;
@@ -965,7 +964,6 @@ function resetFileUpload(prefix){
   if(input) input.value = '';
 }
 
-/* ============ SUPABASE SYNC ============ */
 async function pullFromSupabase(){
   try {
     const [c,p,o,r] = await Promise.all([
@@ -1049,7 +1047,6 @@ async function syncListsToSb(){
   } catch(e){ console.error('syncListsToSb:', e); }
 }
 
-/* ============ RENDER ============ */
 function renderHomeCategories(){
   const el=document.getElementById('homeCategories');
   if(!db.categories.length){ el.innerHTML = emptyBlock('Категории скоро появятся','Админ ещё не добавил категории.','🌷'); return; }
@@ -1271,7 +1268,6 @@ function saveCategory(e){
 }
 function deleteCategory(name){ if(!confirm('Удалить категорию?'))return; db.categories=db.categories.filter(c=>c.name!==name); db.products.forEach(p=>{ if(p.category===name) p.category=''; }); saveDB(); renderAdmin(); renderHomeCategories(); renderFilterTags(); renderCatalog(); renderHomeProducts(); showToast('Категория удалена'); syncCategoriesToSb(); syncProductsToSb(); }
 
-/* ============ AUTH (Supabase + локальный фолбэк) ============ */
 let authMode = 'login';
 function openAuthModal(){ document.getElementById('authOverlay').classList.add('active'); document.body.style.overflow='hidden'; switchAuthTab('login'); }
 function closeAuthModal(){ document.getElementById('authOverlay').classList.remove('active'); document.body.style.overflow=''; document.getElementById('authError').classList.remove('show'); document.getElementById('authForm').reset(); }
@@ -1342,7 +1338,8 @@ async function logout(){
   navigate('home');
 }
 
-function renderProfile(){
+async function renderProfile(){
+  await pullFromSupabase();
   const user=getCurrentUser();
   if(!user){ navigate('home'); return; }
   document.getElementById('profileAvatarLarge').textContent=(user.name||user.email||'?').charAt(0).toUpperCase();
