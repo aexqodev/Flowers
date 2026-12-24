@@ -1280,18 +1280,48 @@ function closeReviewModal(){
   document.body.style.overflow='';
 }
 
-function submitReview(e){
+async function submitReview(e){
   e.preventDefault();
   const user=getCurrentUser();
   if(!user){ showToast('Войдите, чтобы оставить отзыв','error'); return; }
   if(!reviewOrderId){ showToast('Ошибка: не указан заказ','error'); return; }
   const order = db.orders.find(o=>o.id===reviewOrderId);
   if(!order){ showToast('Заказ не найден','error'); return; }
-  if(db.reviews.some(r=>Number(r.orderId)===reviewOrderId)){ showToast('Вы уже оставили отзыв за этот заказ','error'); return; }
+  if(db.reviews.some(r=>r.orderId && Number(r.orderId)===reviewOrderId)){ showToast('Вы уже оставили отзыв за этот заказ','error'); return; }
   const t=new Date(); const m=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
   const rev={ name:val('reviewName'), date:`${t.getDate()} ${m[t.getMonth()]} ${t.getFullYear()}`, rating:+val('reviewRating'), text:val('reviewText'), source:'site', userId:user.id, photo:reviewPhoto, orderId:reviewOrderId };
-  db.reviews.unshift(rev); saveDB(); renderReviews(); closeReviewModal(); e.target.reset(); resetReviewPhoto();
-  syncReviewsToSb(); showToast('Спасибо за ваш отзыв!','success');
+  db.reviews.unshift(rev); 
+  saveDB(); 
+  closeReviewModal(); 
+  e.target.reset(); 
+  resetReviewPhoto();
+  
+  const { data, error } = await sb.from('reviews').insert({
+    user_id: user.id,
+    name: rev.name,
+    rating: rev.rating,
+    text: rev.text,
+    source: rev.source,
+    photo: rev.photo,
+    order_id: rev.orderId
+  }).select();
+  
+  if(error){
+    console.error('Review insert error:', error);
+    showToast('Ошибка: '+error.message,'error');
+    db.reviews = db.reviews.filter(r => !(r.userId===user.id && r.orderId===reviewOrderId));
+    saveDB();
+    renderReviews();
+    return;
+  }
+  
+  if(data && data[0]){
+    rev._sbId = data[0].id;
+    saveDB();
+  }
+  
+  renderReviews();
+  showToast('Спасибо за ваш отзыв!','success');
 }
 
 function switchAdminTab(tab){ document.querySelectorAll('.admin-tab').forEach(t=>t.classList.toggle('active',t.dataset.tab===tab)); document.querySelectorAll('.admin-panel').forEach(p=>p.classList.remove('active')); document.getElementById('panel-'+tab).classList.add('active'); }
@@ -1506,7 +1536,7 @@ async function renderProfile(){
     else { details=`<b>Повод:</b> ${esc(o.occasion||'—')}<br><b>Бюджет:</b> ${esc(o.budget||'—')}<br><b>Дата:</b> ${esc(o.deliveryDate||'—')}${o.wishes?`<br><b>Пожелания:</b> ${esc(o.wishes)}`:''}`; }
     const statusColor=o.status==='new'?'#b45309':o.status==='progress'?'#1e40af':o.status==='transit'?'#0369a1':'#047857';
     const statusBg=o.status==='new'?'#fffbeb':o.status==='progress'?'#eff6ff':o.status==='transit'?'#e0f2fe':'#ecfdf5';
-    const hasReview = db.reviews.some(r=>Number(r.orderId)===o.id);
+    const hasReview = db.reviews.some(r=>r.orderId && Number(r.orderId)===o.id);
     const canReview = o.status==='done' && !hasReview;
     return `<div class="order-card"><div class="order-card-head"><span class="order-date">${dateStr}</span><span class="status-pill" style="background:${statusBg};color:${statusColor}">${ORDER_STATUSES[o.status]||o.status}</span></div><div class="order-card-body">${details}</div>${o.photoUrl?`<div class="order-photo"><img src="${escAttr(o.photoUrl)}" alt="Фото букета"></div>`:''}<div class="order-card-foot"><span><span class="status-pill" style="background:${o.type==='cart'?'#dbeafe':'#e0e7ff'};color:${o.type==='cart'?'#1e40af':'#3730a3'}">${o.type==='cart'?'Корзина':'Заявка'}</span></span><span class="sum">${o.type==='cart'?(o.total||0).toLocaleString()+' ₽':'—'}</span></div>${canReview?`<button class="btn-review" onclick="openReviewModal('${o.id}')">⭐ Оставить отзыв</button>`:(hasReview?'<span style="color:var(--success);font-size:13px;margin-top:8px;display:inline-block">✓ Отзыв оставлен</span>':'')}</div>`;
   }).join('');
