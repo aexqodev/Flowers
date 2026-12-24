@@ -996,7 +996,6 @@ function resetFileUpload(prefix){
 }
 function resetReviewPhoto(){
   reviewPhoto = null;
-  reviewOrderId = null;
   document.getElementById('reviewPreviewImg').src = '';
   document.getElementById('reviewFileUpload').classList.remove('has-image');
   const input = document.getElementById('reviewFileInput');
@@ -1249,7 +1248,12 @@ function openReviewModal(orderId){
   document.getElementById('reviewOverlay').classList.add('active');
   document.body.style.overflow='hidden';
 }
-function closeReviewModal(){ document.getElementById('reviewOverlay').classList.remove('active'); document.body.style.overflow=''; }
+function closeReviewModal(){
+  reviewOrderId = null;
+  reviewPhoto = null;
+  document.getElementById('reviewOverlay').classList.remove('active');
+  document.body.style.overflow='';
+}
 
 function submitReview(e){
   e.preventDefault();
