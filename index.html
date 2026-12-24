@@ -178,6 +178,8 @@ img { max-width:100%; }
 .review-date { font-size:12px; color:var(--text-muted); }
 .review-stars { color:#fbbf24; font-size:14px; margin-bottom:12px; letter-spacing:2px; }
 .review-text { font-size:14px; line-height:1.6; }
+.review-photo { margin-top:12px; border-radius:10px; overflow:hidden; border:1px solid var(--border); }
+.review-photo img { width:100%; max-height:200px; object-fit:cover; display:block; cursor:pointer; }
 .review-source { display:inline-block; margin-top:12px; padding:3px 10px; border-radius:999px; font-size:11px; font-weight:600; }
 .review-source.gis { background:#e0f2fe; color:#0369a1; }
 .review-source.ya { background:#fef3c7; color:#b45309; }
@@ -353,6 +355,9 @@ img { max-width:100%; }
 .order-card-foot .sum { font-weight:700; color:var(--brand-dark); }
 .order-photo { margin-top:12px; border-radius:10px; overflow:hidden; border:1px solid var(--border); }
 .order-photo img { width:100%; max-height:200px; object-fit:cover; display:block; }
+.btn-review { display:inline-flex; align-items:center; gap:6px; padding:8px 16px; background:var(--success); color:var(--white); border:none; border-radius:8px; font-size:13px; font-weight:600; cursor:pointer; transition:all .2s; margin-top:8px; }
+.btn-review:hover { background:#059669; }
+.btn-review:disabled { background:var(--text-muted); cursor:not-allowed; }
 
 .delivery-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:24px; margin-top:32px; }
 .delivery-card { background:var(--white); border:1px solid var(--border); border-radius:16px; padding:28px; }
@@ -693,12 +698,14 @@ img { max-width:100%; }
       <button class="admin-tab active" data-tab="products" onclick="switchAdminTab('products')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>Букеты<span class="tab-count" id="tabCountProducts">0</span></button>
       <button class="admin-tab" data-tab="categories" onclick="switchAdminTab('categories')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>Категории<span class="tab-count" id="tabCountCategories">0</span></button>
       <button class="admin-tab" data-tab="orders" onclick="switchAdminTab('orders')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/></svg>Заказы<span class="tab-count" id="tabCountOrders">0</span></button>
+      <button class="admin-tab" data-tab="reviews" onclick="switchAdminTab('reviews')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Отзывы<span class="tab-count" id="tabCountReviews">0</span></button>
       <button class="admin-logout" onclick="adminLogout()">Выйти из админки</button>
     </aside>
     <div class="admin-content">
       <div class="admin-panel active" id="panel-products"><div class="admin-panel-head"><h2>Букеты</h2><button class="btn-add" onclick="openProductForm()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>Добавить букет</button></div><div id="adminProductsList"></div></div>
       <div class="admin-panel" id="panel-categories"><div class="admin-panel-head"><h2>Категории</h2><button class="btn-add" onclick="openCategoryForm()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>Добавить категорию</button></div><div id="adminCategoriesList"></div></div>
       <div class="admin-panel" id="panel-orders"><div class="admin-stats" id="adminOrderStats"></div><div class="admin-panel-head"><h2>Заказы</h2></div><div id="adminOrdersList"></div></div>
+      <div class="admin-panel" id="panel-reviews"><div class="admin-panel-head"><h2>Отзывы</h2></div><div id="adminReviewsList"></div></div>
     </div>
   </div></div></section>
 </div>
@@ -706,8 +713,7 @@ img { max-width:100%; }
 <footer class="footer">
   <div class="container">
     <div class="footer-grid">
-      <div>
-        <p class="footer-desc">Магазин цветов в Орске. Букеты, композиции и цветы в коробках.</p>
+      <div><p class="footer-desc">Магазин цветов в Орске. Букеты, композиции и цветы в коробках.</p>
         <div class="social-links">
           <a class="social-link vk" href="https://vk.ru/klumba_orsk" target="_blank" rel="noopener" title="ВКонтакте">ВК</a>
           <a class="social-link insta" href="https://www.instagram.com/klumba_orsk/" target="_blank" rel="noopener" title="Instagram">IG</a>
@@ -732,9 +738,9 @@ img { max-width:100%; }
 
 <div class="modal-overlay" id="checkoutOverlay"><div class="modal"><button class="modal-close" onclick="closeCheckout()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg></button><h3>Оформление заказа</h3><p class="modal-sub">Заполните данные для доставки. Мы свяжемся с вами для подтверждения.</p><div class="checkout-summary" id="checkoutSummary"></div><form onsubmit="submitCheckout(event)"><div class="checkout-form-row"><div class="checkout-form-group"><label>Ваше имя</label><input type="text" id="ckName" placeholder="Например, Анна" required></div><div class="checkout-form-group"><label>Телефон</label><input type="tel" id="ckPhone" placeholder="+7 (___) ___-__-__" required></div></div><div class="checkout-form-group"><label>Адрес доставки</label><input type="text" id="ckAddress" placeholder="Город, улица, дом, квартира / офис" required></div><div class="checkout-form-row"><div class="checkout-form-group"><label>Дата доставки</label><input type="date" id="ckDate" required></div><div class="checkout-form-group"><label>Время доставки</label><select id="ckTime" required><option value="">Выберите время</option><option>09:00 – 12:00</option><option>12:00 – 15:00</option><option>15:00 – 18:00</option><option>18:00 – 21:00</option></select></div></div><div class="checkout-form-group"><label>Комментарий к заказу</label><textarea id="ckComment" placeholder="Пожелания к букету, получателю или доставке"></textarea></div><div class="checkbox-group"><input type="checkbox" id="ckPhoto"><label for="ckPhoto">Хочу получить фото букета перед доставкой (бесплатно)</label></div><button type="submit" class="checkout-submit">Отправить заказ менеджеру</button><p class="checkout-note">Нажимая кнопку, вы отправляете данные заказа менеджеру по электронной почте.</p></form></div></div>
 
-<div class="modal-overlay" id="thanksOverlay"><div class="modal thanks-modal"><button class="modal-close" onclick="closeThanks()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg></button><div class="thanks-icon"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6L9 17l-5-5"/></svg></div><h3>Спасибо за заказ!</h3><p class="modal-sub">Мы свяжемся с вами в течение 15 минут для подтверждения. Будем рады, если после получения букета вы поделитесь впечатлениями.</p><div class="thanks-actions"><button class="checkout-submit" onclick="closeThanks(); openReviewModal();">Оставить отзыв</button><button class="btn-ghost" onclick="closeThanks()">Может быть позже</button></div></div></div>
+<div class="modal-overlay" id="thanksOverlay"><div class="modal thanks-modal"><button class="modal-close" onclick="closeThanks()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg></button><div class="thanks-icon"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6L9 17l-5-5"/></svg></div><h3>Спасибо за заказ!</h3><p class="modal-sub">Мы свяжемся с вами в течение 15 минут для подтверждения. Будем рады, если после получения букета вы поделитесь впечатлениями.</p><div class="thanks-actions"><button class="btn-ghost" onclick="closeThanks()">Закрыть</button></div></div></div>
 
-<div class="modal-overlay" id="reviewOverlay"><div class="modal" style="max-width:480px"><button class="modal-close" onclick="closeReviewModal()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg></button><h3>Оставить отзыв</h3><p class="modal-sub">Расскажите о вашем опыте покупки в «Клумбе»</p><form onsubmit="submitReview(event)"><div class="checkout-form-row"><div class="checkout-form-group"><label>Ваше имя</label><input type="text" id="reviewName" placeholder="Ваше имя" required></div><div class="checkout-form-group"><label>Оценка</label><select id="reviewRating" required><option value="5">★★★★★ (5)</option><option value="4">★★★★☆ (4)</option><option value="3">★★★☆☆ (3)</option><option value="2">★★☆☆☆ (2)</option><option value="1">★☆☆☆☆ (1)</option></select></div></div><div class="checkout-form-group"><label>Ваш отзыв</label><textarea id="reviewText" placeholder="Поделитесь впечатлениями..." required style="min-height:100px"></textarea></div><button type="submit" class="checkout-submit">Опубликовать отзыв</button></form></div></div>
+<div class="modal-overlay" id="reviewOverlay"><div class="modal" style="max-width:480px"><button class="modal-close" onclick="closeReviewModal()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg></button><h3>Оставить отзыв</h3><p class="modal-sub">Расскажите о вашем опыте покупки в «Клумбе»</p><form onsubmit="submitReview(event)"><div class="checkout-form-row"><div class="checkout-form-group"><label>Ваше имя</label><input type="text" id="reviewName" placeholder="Ваше имя" required></div><div class="checkout-form-group"><label>Оценка</label><select id="reviewRating" required><option value="5">★★★★★ (5)</option><option value="4">★★★★☆ (4)</option><option value="3">★★★☆☆ (3)</option><option value="2">★★☆☆☆ (2)</option><option value="1">★☆☆☆☆ (1)</option></select></div></div><div class="checkout-form-group"><label>Ваш отзыв</label><textarea id="reviewText" placeholder="Поделитесь впечатлениями..." required style="min-height:100px"></textarea></div><div class="checkout-form-group"><label>Фото (необязательно)</label><div class="file-upload" id="reviewFileUpload"><input type="file" accept="image/*" id="reviewFileInput" onchange="handleReviewPhoto(event)"><div class="file-upload-placeholder"><div class="file-upload-icon">📷</div><div class="file-upload-text">Нажмите, чтобы добавить фото</div><div class="file-upload-hint">JPG, PNG до 2 МБ</div></div><div class="file-upload-preview"><img id="reviewPreviewImg" alt="preview"><div class="file-upload-overlay">Сменить фото</div></div></div></div><button type="submit" class="checkout-submit">Опубликовать отзыв</button></form></div></div>
 
 <div class="modal-overlay" id="authOverlay"><div class="modal login-modal"><button class="modal-close" onclick="closeAuthModal()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg></button><h3 id="authTitle">Вход в аккаунт</h3><p class="modal-sub">Войдите, чтобы сохранять избранное и корзину</p><div class="auth-tabs"><button class="auth-tab active" data-tab="login" onclick="switchAuthTab('login')">Вход</button><button class="auth-tab" data-tab="register" onclick="switchAuthTab('register')">Регистрация</button></div><div id="authError" class="login-error"></div><form id="authForm" onsubmit="submitAuth(event)"><div class="checkout-form-group" id="authNameGroup" style="display:none"><label>Имя</label><input type="text" id="authName" placeholder="Ваше имя"></div><div class="checkout-form-group"><label>Email</label><input type="email" id="authEmail" placeholder="example@mail.ru" required></div><div class="checkout-form-group" id="authPhoneGroup" style="display:none"><label>Телефон</label><input type="tel" id="authPhone" placeholder="+7 (___) ___-__-__"></div><div class="checkout-form-group"><label>Пароль</label><input type="password" id="authPassword" placeholder="Минимум 6 символов" required minlength="6"></div><button type="submit" class="checkout-submit" id="authSubmitBtn">Войти</button></form></div></div>
 
@@ -774,6 +780,8 @@ let db = loadDB();
 let currentUser = null;
 const filters = { category:'all', occasion:'all', price:'all' };
 const formImages = { pf:null, cf:null };
+let reviewPhoto = null;
+let reviewOrderId = null;
 
 function getCurrentUser(){
   const uid = localStorage.getItem('klumba_user');
@@ -950,6 +958,30 @@ async function handleFileSelect(e, prefix){
   };
   reader.readAsDataURL(file);
 }
+
+function handleReviewPhoto(e){
+  const file = e.target.files[0];
+  if(!file) return;
+  if(!file.type.startsWith('image/')){ showToast('Можно загружать только изображения','error'); return; }
+  if(file.size > 2*1024*1024){ showToast('Файл слишком большой (макс. 2 МБ)','error'); return; }
+  const reader = new FileReader();
+  reader.onload = async (ev) => {
+    reviewPhoto = ev.target.result;
+    document.getElementById('reviewPreviewImg').src = ev.target.result;
+    document.getElementById('reviewFileUpload').classList.add('has-image');
+    try {
+      const name = `reviews/${Date.now()}_${Math.random().toString(36).slice(2)}.${file.name.split('.').pop()}`;
+      const { error } = await sb.storage.from('media').upload(name, file);
+      if(error) throw error;
+      const { data:{ publicUrl } } = sb.storage.from('media').getPublicUrl(name);
+      reviewPhoto = publicUrl;
+      document.getElementById('reviewPreviewImg').src = publicUrl;
+      showToast('Фото загружено','success');
+    } catch(err){ console.error('Review photo upload:', err); }
+  };
+  reader.readAsDataURL(file);
+}
+
 function setFilePreview(prefix, src){
   const upload = document.getElementById(prefix+'FileUpload');
   const img = document.getElementById(prefix+'PreviewImg');
@@ -960,6 +992,14 @@ function resetFileUpload(prefix){
   formImages[prefix] = null;
   setFilePreview(prefix, null);
   const input = document.querySelector('#'+prefix+'FileUpload input[type=file]');
+  if(input) input.value = '';
+}
+function resetReviewPhoto(){
+  reviewPhoto = null;
+  reviewOrderId = null;
+  document.getElementById('reviewPreviewImg').src = '';
+  document.getElementById('reviewFileUpload').classList.remove('has-image');
+  const input = document.getElementById('reviewFileInput');
   if(input) input.value = '';
 }
 
@@ -974,7 +1014,7 @@ async function pullFromSupabase(){
     if(c.data && c.data.length) db.categories = c.data.map(x=>({name:x.name, img:x.img}));
     if(p.data && p.data.length) db.products = p.data.map(x=>({id:x.id,_sbId:x.id,name:x.name,desc:x.desc,price:x.price,category:x.category,occasion:x.occasion,img:x.img}));
     if(o.data && o.data.length) db.orders = o.data.map(x=>({id:x.id,_sbId:x.id,userId:x.user_id,type:x.type,date:x.created_at,name:x.name,phone:x.phone,address:x.address,deliveryDate:x.delivery_date,deliveryTime:x.delivery_time,occasion:x.occasion,budget:x.budget,wishes:x.wishes,comment:x.comment,items:x.items,total:x.total,status:x.status,photoRequested:x.photo_requested,photoUrl:x.photo_url}));
-    if(r.data && r.data.length) db.reviews = r.data.map(x=>({name:x.name,date:new Date(x.created_at).toLocaleDateString('ru-RU'),rating:x.rating,text:x.text,source:x.source,userId:x.user_id}));
+    if(r.data && r.data.length) db.reviews = r.data.map(x=>({name:x.name,date:new Date(x.created_at).toLocaleDateString('ru-RU'),rating:x.rating,text:x.text,source:x.source,userId:x.user_id,photo:x.photo,orderId:x.order_id,_sbId:x.id}));
     saveDB();
   } catch(e){ console.error('pullFromSupabase:', e); }
 }
@@ -1026,7 +1066,7 @@ async function syncReviewsToSb(){
     const localIds = new Set(db.reviews.map(r=>r._sbId).filter(Boolean));
     for(const id of existingIds){ if(!localIds.has(id)) await sb.from('reviews').delete().eq('id', id); }
     for(const r of db.reviews){
-      const payload = { user_id:r.userId, name:r.name, rating:r.rating, text:r.text, source:r.source };
+      const payload = { user_id:r.userId, name:r.name, rating:r.rating, text:r.text, source:r.source, photo:r.photo||null, order_id:r.orderId||null };
       if(r._sbId){ await sb.from('reviews').update(payload).eq('id', r._sbId); }
       else { const { data } = await sb.from('reviews').insert(payload).select(); if(data && data[0]) r._sbId = data[0].id; }
     }
@@ -1193,26 +1233,40 @@ function submitCustomOrder(e){
 }
 function openThanks(){ document.getElementById('thanksOverlay').classList.add('active'); document.body.style.overflow='hidden'; }
 function closeThanks(){ document.getElementById('thanksOverlay').classList.remove('active'); document.body.style.overflow=''; }
+
 function renderReviews(){
   const g=document.getElementById('reviewsGrid');
   if(!db.reviews.length){ g.innerHTML=emptyBlock('Пока нет отзывов','Отзывы появятся здесь, когда покупатели поделятся впечатлениями.','💬'); return; }
-  g.innerHTML=db.reviews.map(r=>`<div class="review-card"><div class="review-header"><div class="review-avatar">${esc(r.name.charAt(0))}</div><div class="review-meta"><h4>${esc(r.name)}</h4><div class="review-date">${esc(r.date)}</div></div></div><div class="review-stars">${'★'.repeat(r.rating)}${'☆'.repeat(5-r.rating)}</div><p class="review-text">${esc(r.text)}</p>${r.source?`<span class="review-source ${r.source}">${r.source==='gis'?'2ГИС':r.source==='ya'?'Яндекс.Карты':'Сайт'}</span>`:''}</div>`).join('');
+  g.innerHTML=db.reviews.map(r=>`<div class="review-card"><div class="review-header"><div class="review-avatar">${esc(r.name.charAt(0))}</div><div class="review-meta"><h4>${esc(r.name)}</h4><div class="review-date">${esc(r.date)}</div></div></div><div class="review-stars">${'★'.repeat(r.rating)}${'☆'.repeat(5-r.rating)}</div><p class="review-text">${esc(r.text)}</p>${r.photo?`<div class="review-photo"><img src="${escAttr(r.photo)}" alt="Фото отзыва" onclick="window.open('${escAttr(r.photo)}')"></div>`:''}${r.source?`<span class="review-source ${r.source}">${r.source==='gis'?'2ГИС':r.source==='ya'?'Яндекс.Карты':'Сайт'}</span>`:''}</div>`).join('');
 }
-function openReviewModal(){ const user=getCurrentUser(); if(user) document.getElementById('reviewName').value=user.name||user.email; document.getElementById('reviewOverlay').classList.add('active'); document.body.style.overflow='hidden'; }
+
+function openReviewModal(orderId){
+  const user=getCurrentUser();
+  if(!user){ openAuthModal(); return; }
+  reviewOrderId = orderId;
+  document.getElementById('reviewName').value=user.name||user.email;
+  resetReviewPhoto();
+  document.getElementById('reviewOverlay').classList.add('active');
+  document.body.style.overflow='hidden';
+}
 function closeReviewModal(){ document.getElementById('reviewOverlay').classList.remove('active'); document.body.style.overflow=''; }
+
 function submitReview(e){
   e.preventDefault();
   const user=getCurrentUser();
   if(!user){ showToast('Войдите, чтобы оставить отзыв','error'); return; }
-  if(db.reviews.some(r=>r.userId===user.id)){ showToast('Вы уже оставляли отзыв','error'); return; }
+  if(!reviewOrderId){ showToast('Ошибка: не указан заказ','error'); return; }
+  const order = db.orders.find(o=>o.id===reviewOrderId);
+  if(!order || order.status!=='done'){ showToast('Отзыв можно оставить только после выполнения заказа','error'); return; }
+  if(db.reviews.some(r=>r.orderId===reviewOrderId)){ showToast('Вы уже оставили отзыв за этот заказ','error'); return; }
   const t=new Date(); const m=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
-  const rev={ name:val('reviewName'), date:`${t.getDate()} ${m[t.getMonth()]} ${t.getFullYear()}`, rating:+val('reviewRating'), text:val('reviewText'), source:'site', userId:user.id };
-  db.reviews.unshift(rev); saveDB(); renderReviews(); closeReviewModal(); e.target.reset();
+  const rev={ name:val('reviewName'), date:`${t.getDate()} ${m[t.getMonth()]} ${t.getFullYear()}`, rating:+val('reviewRating'), text:val('reviewText'), source:'site', userId:user.id, photo:reviewPhoto, orderId:reviewOrderId };
+  db.reviews.unshift(rev); saveDB(); renderReviews(); closeReviewModal(); e.target.reset(); resetReviewPhoto();
   syncReviewsToSb(); showToast('Спасибо за ваш отзыв!','success');
 }
 
 function switchAdminTab(tab){ document.querySelectorAll('.admin-tab').forEach(t=>t.classList.toggle('active',t.dataset.tab===tab)); document.querySelectorAll('.admin-panel').forEach(p=>p.classList.remove('active')); document.getElementById('panel-'+tab).classList.add('active'); }
-function renderAdmin(){ document.getElementById('tabCountProducts').textContent=db.products.length; document.getElementById('tabCountCategories').textContent=db.categories.length; document.getElementById('tabCountOrders').textContent=db.orders.length; renderAdminProducts(); renderAdminCategories(); renderAdminOrders(); }
+function renderAdmin(){ document.getElementById('tabCountProducts').textContent=db.products.length; document.getElementById('tabCountCategories').textContent=db.categories.length; document.getElementById('tabCountOrders').textContent=db.orders.length; document.getElementById('tabCountReviews').textContent=db.reviews.length; renderAdminProducts(); renderAdminCategories(); renderAdminOrders(); renderAdminReviews(); }
 function renderAdminProducts(){
   const el=document.getElementById('adminProductsList');
   if(!db.products.length){ el.innerHTML=emptyBlock('Букетов пока нет','Нажмите «Добавить букет», чтобы создать первый.','🌷'); return; }
@@ -1230,8 +1284,14 @@ function renderAdminOrders(){
   if(!db.orders.length){ el.innerHTML=emptyBlock('Заказов пока нет','Заказы из корзины и заявок на букет появятся здесь.','📦'); return; }
   el.innerHTML=`<div class="table-wrap"><table class="admin-table"><thead><tr><th>Дата</th><th>Тип</th><th>Клиент</th><th>Детали</th><th>Сумма</th><th>Статус</th><th>Действия</th></tr></thead><tbody>${db.orders.map(o=>{ const d=new Date(o.date); const dateStr=d.toLocaleDateString('ru-RU')+' '+d.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}); let details=''; if(o.type==='cart'){ details=`<b>Адрес:</b> ${esc(o.address||'—')}<br><b>Доставка:</b> ${esc(o.deliveryDate||'—')} ${esc(o.deliveryTime||'')}<br><b>Товары:</b> ${(o.items||[]).map(i=>esc(i.name)).join(', ')}${o.comment?`<br><b>Коммент:</b> ${esc(o.comment)}`:''}${o.photoRequested?'<br><b>📷 Фото запрошено</b>':''}`; } else { details=`<b>Повод:</b> ${esc(o.occasion||'—')}<br><b>Бюджет:</b> ${esc(o.budget||'—')}<br><b>Дата:</b> ${esc(o.deliveryDate||'—')}${o.wishes?`<br><b>Пожелания:</b> ${esc(o.wishes)}`:''}`; } return `<tr><td style="white-space:nowrap">${dateStr}</td><td><span class="status-pill" style="background:${o.type==='cart'?'#dbeafe':'#e0e7ff'};color:${o.type==='cart'?'#1e40af':'#3730a3'}">${o.type==='cart'?'Корзина':'Заявка'}</span></td><td><b>${esc(o.name)}</b><div class="order-detail">${esc(o.phone)}</div></td><td class="order-detail" style="max-width:320px">${details}</td><td style="white-space:nowrap">${o.type==='cart'?(o.total||0).toLocaleString()+' ₽':'—'}</td><td><select class="status-select st-${o.status}" onchange="setOrderStatus(${o.id},this.value)">${Object.keys(ORDER_STATUSES).map(s=>`<option value="${s}" ${o.status===s?'selected':''}>${ORDER_STATUSES[s]}</option>`).join('')}</select></td><td><button class="admin-del" onclick="deleteOrder(${o.id})"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button></td></tr>`; }).join('')}</tbody></table></div>`;
 }
+function renderAdminReviews(){
+  const el=document.getElementById('adminReviewsList');
+  if(!db.reviews.length){ el.innerHTML=emptyBlock('Отзывов пока нет','Отзывы появятся здесь, когда клиенты поделятся впечатлениями.','💬'); return; }
+  el.innerHTML=`<div class="table-wrap"><table class="admin-table"><thead><tr><th>Дата</th><th>Клиент</th><th>Оценка</th><th>Текст</th><th>Фото</th><th>Действия</th></tr></thead><tbody>${db.reviews.map(r=>`<tr><td style="white-space:nowrap">${esc(r.date)}</td><td><b>${esc(r.name)}</b></td><td><span style="color:#fbbf24">${'★'.repeat(r.rating)}${'☆'.repeat(5-r.rating)}</span></td><td class="order-detail" style="max-width:300px">${esc(r.text)}</td><td>${r.photo?`<img src="${escAttr(r.photo)}" style="width:50px;height:50px;border-radius:8px;object-fit:cover;cursor:pointer" onclick="window.open('${escAttr(r.photo)}')">`:'<span style="color:var(--text-muted);font-size:12px">—</span>'}</td><td><button class="admin-del" onclick="deleteReview('${r.userId}','${r.orderId}')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button></td></tr>`).join('')}</tbody></table></div>`;
+}
 function setOrderStatus(id,v){ const o=db.orders.find(x=>x.id===id); if(o){ o.status=v; saveDB(); renderAdmin(); showToast('Статус: '+ORDER_STATUSES[v]); syncOrdersToSb(); } }
 function deleteOrder(id){ if(!confirm('Удалить заказ?'))return; db.orders=db.orders.filter(o=>o.id!==id); saveDB(); renderAdmin(); showToast('Заказ удалён'); syncOrdersToSb(); }
+function deleteReview(userId,orderId){ if(!confirm('Удалить отзыв?'))return; db.reviews=db.reviews.filter(r=>!(r.userId===userId && r.orderId===orderId)); saveDB(); renderAdmin(); renderReviews(); syncReviewsToSb(); showToast('Отзыв удалён'); }
 
 function fillFormSelects(){ document.getElementById('pfCategory').innerHTML='<option value="">Без категории</option>'+db.categories.map(c=>`<option value="${escAttr(c.name)}">${esc(c.name)}</option>`).join(''); document.getElementById('pfOccasion').innerHTML='<option value="">Без повода</option>'+OCCASIONS.map(o=>`<option value="${escAttr(o)}">${esc(o)}</option>`).join(''); }
 function openProductForm(id){
@@ -1357,7 +1417,9 @@ async function renderProfile(){
     else { details=`<b>Повод:</b> ${esc(o.occasion||'—')}<br><b>Бюджет:</b> ${esc(o.budget||'—')}<br><b>Дата:</b> ${esc(o.deliveryDate||'—')}${o.wishes?`<br><b>Пожелания:</b> ${esc(o.wishes)}`:''}`; }
     const statusColor=o.status==='new'?'#b45309':o.status==='progress'?'#1e40af':o.status==='transit'?'#0369a1':'#047857';
     const statusBg=o.status==='new'?'#fffbeb':o.status==='progress'?'#eff6ff':o.status==='transit'?'#e0f2fe':'#ecfdf5';
-    return `<div class="order-card"><div class="order-card-head"><span class="order-date">${dateStr}</span><span class="status-pill" style="background:${statusBg};color:${statusColor}">${ORDER_STATUSES[o.status]||o.status}</span></div><div class="order-card-body">${details}</div>${o.photoUrl?`<div class="order-photo"><img src="${escAttr(o.photoUrl)}" alt="Фото букета"></div>`:''}<div class="order-card-foot"><span><span class="status-pill" style="background:${o.type==='cart'?'#dbeafe':'#e0e7ff'};color:${o.type==='cart'?'#1e40af':'#3730a3'}">${o.type==='cart'?'Корзина':'Заявка'}</span></span><span class="sum">${o.type==='cart'?(o.total||0).toLocaleString()+' ₽':'—'}</span></div></div>`;
+    const hasReview = db.reviews.some(r=>r.orderId===o.id);
+    const canReview = o.status==='done' && !hasReview;
+    return `<div class="order-card"><div class="order-card-head"><span class="order-date">${dateStr}</span><span class="status-pill" style="background:${statusBg};color:${statusColor}">${ORDER_STATUSES[o.status]||o.status}</span></div><div class="order-card-body">${details}</div>${o.photoUrl?`<div class="order-photo"><img src="${escAttr(o.photoUrl)}" alt="Фото букета"></div>`:''}<div class="order-card-foot"><span><span class="status-pill" style="background:${o.type==='cart'?'#dbeafe':'#e0e7ff'};color:${o.type==='cart'?'#1e40af':'#3730a3'}">${o.type==='cart'?'Корзина':'Заявка'}</span></span><span class="sum">${o.type==='cart'?(o.total||0).toLocaleString()+' ₽':'—'}</span></div>${canReview?`<button class="btn-review" onclick="openReviewModal(${o.id})">⭐ Оставить отзыв</button>`:(hasReview?'<span style="color:var(--success);font-size:13px;margin-top:8px;display:inline-block">✓ Отзыв оставлен</span>':'')}</div>`;
   }).join('');
 }
 
