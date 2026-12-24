@@ -1177,23 +1177,33 @@ function validateDate(dateStr){
   const maxDate=new Date(); maxDate.setFullYear(maxDate.getFullYear()+1);
   return date>=now && date<=maxDate;
 }
-function submitCheckout(e){
+
+async function submitCheckout(e){
   e.preventDefault();
-  const user=getCurrentUser();
-  if(!user||!user.cart||!user.cart.length) return;
+  const { data: { session } } = await sb.auth.getSession();
+  const sbUserId = session?.user?.id || null;
+  let user = getCurrentUser();
+  if(!user && sbUserId){
+    await ensureLocalUser(session.user);
+    user = getCurrentUser();
+  }
+  if(!user || !user.cart || !user.cart.length){
+    showToast('Корзина пуста или вы не вошли в аккаунт','error');
+    return;
+  }
   const dateStr=val('ckDate');
   if(!validateDate(dateStr)){ showToast('Дата должна быть сегодня или в пределах года','error'); return; }
   const cartProducts=user.cart.map(id=>db.products.find(p=>p.id===id)).filter(Boolean);
   const total=cartProducts.reduce((s,i)=>s+i.price,0);
   const photoRequested=document.getElementById('ckPhoto').checked;
-  const order={ id:Date.now(), userId:user.id, type:'cart', date:new Date().toISOString(), name:val('ckName'), phone:val('ckPhone'), address:val('ckAddress'), deliveryDate:dateStr, deliveryTime:val('ckTime'), comment:val('ckComment'), photoRequested, photoUrl:null, items:cartProducts.map(i=>({name:i.name,price:i.price})), total, status:'new' };
+  const order={ id:Date.now(), userId: sbUserId || user.id, type:'cart', date:new Date().toISOString(), name:val('ckName'), phone:val('ckPhone'), address:val('ckAddress'), deliveryDate:dateStr, deliveryTime:val('ckTime'), comment:val('ckComment'), photoRequested, photoUrl:null, items:cartProducts.map(i=>({name:i.name,price:i.price})), total, status:'new' };
   db.orders.unshift(order);
   user.cart=[];
   const userIdx=db.users.findIndex(u=>u.id===user.id);
-  db.users[userIdx]=user; saveDB();
-  
-  sb.from('orders').insert({
-    user_id: order.userId,
+  if(userIdx>-1) db.users[userIdx]=user;
+  saveDB();
+  const { data, error } = await sb.from('orders').insert({
+    user_id: sbUserId,
     type: order.type,
     name: order.name,
     phone: order.phone,
@@ -1205,27 +1215,32 @@ function submitCheckout(e){
     items: order.items,
     total: order.total,
     status: order.status
-  }).then(({data}) => {
-    if(data && data[0]) order._sbId = data[0].id;
-    saveDB();
-  });
-  
+  }).select();
+  if(error){ console.error('Order insert error:', error); showToast('Ошибка: '+error.message,'error'); return; }
+  if(data && data[0]){ order._sbId = data[0].id; saveDB(); }
   syncListsToSb();
   closeCheckout(); updateBadges(); renderHomeProducts(); renderCatalog();
   e.target.reset(); if(isAdmin()) renderAdmin();
   openThanks();
 }
+
 function fillCustomOccasions(){ document.getElementById('coOccasion').innerHTML='<option value="">Выберите повод</option>'+OCCASIONS.map(o=>`<option>${esc(o)}</option>`).join(''); }
-function submitCustomOrder(e){
+
+async function submitCustomOrder(e){
   e.preventDefault();
   const dateStr=val('coDate');
   if(dateStr && !validateDate(dateStr)){ showToast('Дата должна быть сегодня или в пределах года','error'); return; }
-  const user=getCurrentUser();
-  const order={ id:Date.now(), userId:user?user.id:null, type:'custom', date:new Date().toISOString(), name:val('coName'), phone:val('coPhone'), occasion:val('coOccasion'), budget:val('coBudget'), deliveryDate:dateStr, wishes:val('coWishes'), status:'new' };
+  const { data: { session } } = await sb.auth.getSession();
+  const sbUserId = session?.user?.id || null;
+  let user = getCurrentUser();
+  if(!user && sbUserId){
+    await ensureLocalUser(session.user);
+    user = getCurrentUser();
+  }
+  const order={ id:Date.now(), userId: sbUserId || (user?user.id:null), type:'custom', date:new Date().toISOString(), name:val('coName'), phone:val('coPhone'), occasion:val('coOccasion'), budget:val('coBudget'), deliveryDate:dateStr, wishes:val('coWishes'), status:'new' };
   db.orders.unshift(order); saveDB(); e.target.reset();
-  
-  sb.from('orders').insert({
-    user_id: order.userId,
+  const { data, error } = await sb.from('orders').insert({
+    user_id: sbUserId,
     type: order.type,
     name: order.name,
     phone: order.phone,
@@ -1234,13 +1249,12 @@ function submitCustomOrder(e){
     delivery_date: order.deliveryDate,
     wishes: order.wishes,
     status: order.status
-  }).then(({data}) => {
-    if(data && data[0]) order._sbId = data[0].id;
-    saveDB();
-  });
-  
+  }).select();
+  if(error){ console.error('Custom order error:', error); showToast('Ошибка: '+error.message,'error'); return; }
+  if(data && data[0]){ order._sbId = data[0].id; saveDB(); }
   if(isAdmin()) renderAdmin(); openThanks();
 }
+
 function openThanks(){ document.getElementById('thanksOverlay').classList.add('active'); document.body.style.overflow='hidden'; }
 function closeThanks(){ document.getElementById('thanksOverlay').classList.remove('active'); document.body.style.overflow=''; }
 
