@@ -819,7 +819,7 @@ function updateAuthUI(){
 }
 
 function goHome(){
-  history.replaceState(null, '', '/');
+  history.replaceState(null, '', location.pathname);
   location.reload();
 }
 
