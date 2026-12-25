@@ -819,8 +819,7 @@ function updateAuthUI(){
 }
 
 function goHome(){
-  history.replaceState(null, '', location.pathname);
-  location.reload();
+  location.href = location.href.split('#')[0];
 }
 
 function toggleMenu(){
